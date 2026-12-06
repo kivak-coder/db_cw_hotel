@@ -1,3 +1,5 @@
+--сравнение средней площади по категории номера и площади номера
+
 WITH room_avg_area AS (
     SELECT 
         r.id AS room_id,
@@ -9,7 +11,6 @@ WITH room_avg_area AS (
     JOIN room_types rt ON r.room_type_id = rt.id
 )
 
-
 SELECT 
     room_id,
     room_number,
@@ -20,6 +21,7 @@ FROM room_avg_area
 WHERE area > avg_category_area
 ORDER BY room_type_name, area DESC;
 
+-- выводит клиентов с активными и одобренными бронями
 
 SELECT 
     c.id AS client_id,
@@ -36,7 +38,7 @@ WHERE EXISTS (
 );
 
 
-
+-- выводит все свободные номера
 SELECT 
     r.id AS room_id,
     r.room_number,
@@ -49,7 +51,7 @@ WHERE NOT EXISTS (
     WHERE br.room_id = r.id
 );
 
-
+-- выводит персонал, у которого зп выше средней по должности (?)
 SELECT 
     s1.id AS staff_id,
     s1.first_name,

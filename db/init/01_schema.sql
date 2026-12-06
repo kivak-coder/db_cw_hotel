@@ -1,3 +1,5 @@
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
 CREATE TABLE clients (
     id SERIAL PRIMARY KEY,
     email TEXT NOT NULL UNIQUE,
@@ -44,9 +46,15 @@ CREATE TABLE shifts (
     start_time TIMESTAMPTZ NOT NULL,
     end_time TIMESTAMPTZ NOT NULL,
     CONSTRAINT fk_shifts_staff
-        FOREIGN KEY (staff_id) REFERENCES staff(id) ON DELETE CASCADE,
+        FOREIGN KEY (staff_id)
+        REFERENCES staff(id) ON DELETE CASCADE,
     CHECK (end_time > start_time),
-    UNIQUE (staff_id, start_time)
+    UNIQUE (staff_id, start_time),
+    CONSTRAINT no_overlapping_shifts
+        EXCLUDE USING gist (
+            staff_id WITH =,
+            tstzrange(start_time, end_time, '[)') WITH &&
+        )
 );
 
 CREATE TABLE bookings (
@@ -85,3 +93,65 @@ CREATE TABLE cleanings (
     CONSTRAINT fk_cleanings_staff
         FOREIGN KEY (staff_id) REFERENCES staff(id) ON DELETE SET NULL
 );
+
+
+CREATE FUNCTION check_booking_overlap()
+RETURNS TRIGGER
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM booking_rooms br1
+        JOIN bookings b1 ON b1.id = br1.booking_id
+        JOIN booking_rooms br2
+            ON br1.room_id = br2.room_id
+            AND br1.booking_id < br2.booking_id
+        JOIN bookings b2 ON b2.id = br2.booking_id
+        WHERE b1.status <> 'cancelled'
+          AND b2.status <> 'cancelled'
+          AND b1.check_in_date < b2.check_out_date
+          AND b2.check_in_date < b1.check_out_date
+    ) THEN
+        RAISE EXCEPTION 'Overlapping room bookings';
+    END IF;
+
+    RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER trg_booking_rooms_overlap
+AFTER INSERT OR UPDATE ON booking_rooms
+FOR EACH STATEMENT
+EXECUTE FUNCTION check_booking_overlap();
+
+CREATE TRIGGER trg_bookings_overlap
+AFTER UPDATE ON bookings
+FOR EACH STATEMENT
+EXECUTE FUNCTION check_booking_overlap();
+
+
+CREATE FUNCTION check_booking_status()
+RETURNS TRIGGER
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF (OLD.status = 'pending'
+        AND NEW.status IN ('confirmed', 'cancelled'))
+    OR (OLD.status = 'confirmed'
+        AND NEW.status IN ('checked_in', 'cancelled'))
+    OR (OLD.status = 'checked_in'
+        AND NEW.status = 'checked_out')
+    THEN
+        RETURN NEW;
+    END IF;
+
+    RAISE EXCEPTION
+        'Invalid status transition: % -> %',
+        OLD.status, NEW.status;
+END;
+$$;
+
+CREATE TRIGGER trg_booking_status
+BEFORE UPDATE OF status ON bookings
+FOR EACH ROW
+WHEN (OLD.status IS DISTINCT FROM NEW.status)
+EXECUTE FUNCTION check_booking_status();
