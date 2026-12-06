@@ -5,7 +5,8 @@ from sqlalchemy import delete, insert, select, update
 from sqlalchemy.orm import selectinload
 
 from ..models import Booking, BookingRoom
-from ..shemas import BookingPatch, BookingRead, BookingStatus, BookingWrite, PositiveInt
+from ..shemas import BookingPatch, BookingRead
+from ..shemas import BookingStatus, BookingWrite, PositiveInt
 from .crud import Db, PageLimit, PageOffset, require_row
 
 
@@ -45,7 +46,8 @@ def list_bookings(
     if status is not None:
         statement = statement.where(Booking.status == status)
 
-    statement = statement.order_by(ordering, Booking.id).limit(limit).offset(offset)
+    statement = statement.order_by(
+        ordering, Booking.id).limit(limit).offset(offset)
     return db.scalars(statement).all()
 
 
@@ -85,12 +87,14 @@ def update_booking(booking_id: int, changes: dict, db: Db) -> BookingRead:
     with db.begin():
         require_row(db.scalar(statement))
         if rooms is not None:
-            db.execute(delete(BookingRoom).where(BookingRoom.booking_id == booking_id))
+            db.execute(delete(BookingRoom).where(
+                BookingRoom.booking_id == booking_id))
             db.execute(
                 insert(BookingRoom),
                 [{"booking_id": booking_id, **room} for room in rooms],
             )
-        return BookingRead.model_validate(get_booking_with_rooms(booking_id, db))
+        return BookingRead.model_validate(
+            get_booking_with_rooms(booking_id, db))
 
 
 @router.put("/{booking_id}", response_model=BookingRead)

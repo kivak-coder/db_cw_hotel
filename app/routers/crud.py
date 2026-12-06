@@ -66,7 +66,7 @@ def make_crud_router(
         return require_row(db.execute(statement).mappings().one_or_none())
 
     @router.post("", response_model=read_schema, status_code=201)
-    def create_item(body: write_schema, db: Db):
+    def create_item(body: write_schema, db: Db):  # pyright: ignore[reportInvalidTypeForm]
         statement = (insert(table)
                      .values(**body.model_dump())
                      .returning(*response_columns))
@@ -84,11 +84,11 @@ def make_crud_router(
             return require_row(db.execute(statement).mappings().one_or_none())
 
     @router.put("/{item_id}", response_model=read_schema)
-    def replace_item(item_id: PositiveInt, body: write_schema, db: Db):
+    def replace_item(item_id: PositiveInt, body: write_schema, db: Db):  # pyright: ignore[reportInvalidTypeForm]
         return update_item(item_id, body.model_dump(), db)
 
     @router.patch("/{item_id}", response_model=read_schema)
-    def patch_item(item_id: PositiveInt, body: patch_schema, db: Db):
+    def patch_item(item_id: PositiveInt, body: patch_schema, db: Db):  # pyright: ignore[reportInvalidTypeForm]
         return update_item(item_id, body.model_dump(exclude_unset=True), db)
 
     @router.delete("/{item_id}", status_code=204)

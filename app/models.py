@@ -48,7 +48,8 @@ class Room(Base):
     room_type_id: Mapped[int] = mapped_column(
         ForeignKey("room_types.id", ondelete="RESTRICT")
     )
-    status: Mapped[str] = mapped_column(Text, server_default=text("'available'"))
+    status: Mapped[str] = mapped_column(Text,
+                                        server_default=text("'available'"))
     is_season_price: Mapped[bool] = mapped_column(
         Boolean, server_default=text("false")
     )
@@ -144,7 +145,8 @@ class Cleaning(Base):
         ForeignKey("staff.id", ondelete="SET NULL")
     )
     scheduled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    status: Mapped[str] = mapped_column(Text, server_default=text("'scheduled'"))
+    status: Mapped[str] = mapped_column(Text,
+                                        server_default=text("'scheduled'"))
 
     room: Mapped[Room] = relationship(back_populates="cleanings")
     staff: Mapped[Staff | None] = relationship(back_populates="cleanings")

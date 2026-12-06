@@ -22,8 +22,11 @@ DATABASE_ERRORS = {
 
 async def handle_database_error(
     request: Request,
-    error: DBAPIError,
+    error: Exception,
 ) -> JSONResponse:
+    if not isinstance(error, DBAPIError):
+        raise error
+
     sqlstate = getattr(error.orig, "sqlstate", None)
 
     if sqlstate in DATABASE_ERRORS:
