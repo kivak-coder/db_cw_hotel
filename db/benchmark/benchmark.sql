@@ -1,21 +1,68 @@
 BEGIN;
 
-CREATE SCHEMA IF NOT EXISTS benchmark;
+DROP SCHEMA IF EXISTS benchmark CASCADE;
 
-CREATE TABLE IF NOT EXISTS benchmark.clients       (LIKE public.clients       INCLUDING ALL);
-CREATE TABLE IF NOT EXISTS benchmark.room_types    (LIKE public.room_types    INCLUDING ALL);
-CREATE TABLE IF NOT EXISTS benchmark.rooms         (LIKE public.rooms         INCLUDING ALL);
-CREATE TABLE IF NOT EXISTS benchmark.bookings      (LIKE public.bookings      INCLUDING ALL);
-CREATE TABLE IF NOT EXISTS benchmark.booking_rooms (LIKE public.booking_rooms INCLUDING ALL);
+CREATE SCHEMA benchmark;
 
-TRUNCATE benchmark.booking_rooms, benchmark.bookings RESTART IDENTITY;
-TRUNCATE benchmark.clients, benchmark.rooms, benchmark.room_types RESTART IDENTITY CASCADE;
+CREATE TABLE benchmark.clients (
+    id SERIAL PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    first_name TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    phone TEXT CHECK (phone ~ '^\+?[0-9]{10,15}$'),
+    passport TEXT UNIQUE CHECK (passport ~ '^[0-9]{10}$')
+);
 
-INSERT INTO benchmark.room_types
-SELECT * FROM public.room_types;
+CREATE TABLE benchmark.room_types (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    price NUMERIC(10,2) NOT NULL CHECK (price > 0),
+    capacity INT NOT NULL CHECK (capacity > 0),
+    description TEXT
+);
 
-INSERT INTO benchmark.rooms
-SELECT * FROM public.rooms;
+CREATE TABLE benchmark.rooms (
+    id SERIAL PRIMARY KEY,
+    room_number INT NOT NULL UNIQUE,
+    floor INT NOT NULL CHECK (floor > 0),
+    area NUMERIC(6,2) NOT NULL CHECK (area > 0),
+    room_type_id INT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'available'
+        CHECK (status IN ('available','occupied','cleaning','maintenance')),
+    is_season_price BOOLEAN NOT NULL DEFAULT FALSE,
+    CONSTRAINT fk_bench_rooms_room_type
+        FOREIGN KEY (room_type_id) REFERENCES benchmark.room_types(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE benchmark.bookings (
+    id SERIAL PRIMARY KEY,
+    client_id INT NOT NULL,
+    check_in_date DATE NOT NULL,
+    check_out_date DATE NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending','confirmed','checked_in','checked_out','cancelled')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (check_out_date > check_in_date),
+    CONSTRAINT fk_bench_bookings_client
+        FOREIGN KEY (client_id) REFERENCES benchmark.clients(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE benchmark.booking_rooms (
+    booking_id INT NOT NULL,
+    room_id INT NOT NULL,
+    price_at_booking NUMERIC(10,2) NOT NULL CHECK (price_at_booking > 0),
+    PRIMARY KEY (booking_id, room_id),
+    CONSTRAINT fk_bench_booking_rooms_booking
+        FOREIGN KEY (booking_id) REFERENCES benchmark.bookings(id) ON DELETE CASCADE,
+    CONSTRAINT fk_bench_booking_rooms_room
+        FOREIGN KEY (room_id) REFERENCES benchmark.rooms(id) ON DELETE RESTRICT
+);
+
+INSERT INTO benchmark.room_types (name, price, capacity, description)
+SELECT name, price, capacity, description FROM public.room_types;
+
+INSERT INTO benchmark.rooms (room_number, floor, area, room_type_id, status, is_season_price)
+SELECT room_number, floor, area, room_type_id, status, is_season_price FROM public.rooms;
 
 INSERT INTO benchmark.clients (email, first_name, last_name, phone, passport)
 SELECT
