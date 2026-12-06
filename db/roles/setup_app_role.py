@@ -40,10 +40,8 @@ def main() -> None:
                 )
             )
             cursor.execute("GRANT USAGE ON SCHEMA public TO hotel_app")
-            cursor.execute(
-                "GRANT SELECT (id, email, first_name, last_name, phone) "
-                "ON public.clients TO hotel_app"
-            )
+            privileges = Path(__file__).with_name("app_privileges.sql")
+            cursor.execute(privileges.read_text(encoding="utf-8"))
 
     print("hotel_app is ready for the current API endpoints.")
 

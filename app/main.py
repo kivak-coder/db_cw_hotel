@@ -1,17 +1,22 @@
-from typing import Annotated
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select, text
-from sqlalchemy.exc import OperationalError
-from sqlalchemy.orm import Session, load_only
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 
-from .db import get_db
-from .models import Client
-from .shemas import ClientRead
+from .errors import handle_database_error
+from .routers import bookings, cleanings, clients, rooms, staff
+from .routers.crud import Db
 
 
-app = FastAPI(title='Hotel API')
-DataBaseSession = Annotated[Session, Depends(get_db)]
+app = FastAPI(title="Hotel API")
+app.add_exception_handler(DBAPIError, handle_database_error)
+
+app.include_router(clients.router)
+app.include_router(rooms.room_types_router)
+app.include_router(rooms.router)
+app.include_router(staff.router)
+app.include_router(cleanings.router)
+app.include_router(bookings.router)
 
 
 @app.get("/", include_in_schema=False)
@@ -20,34 +25,6 @@ def open_docs() -> RedirectResponse:
 
 
 @app.get("/status/db")
-def get_database_status(db: DataBaseSession):
-    try:
-        db.execute(text("SELECT 1"))
-    except OperationalError as error:
-        raise HTTPException(
-            status_code=503, detail="БД недоступна"
-        ) from error
+def get_database_status(db: Db) -> dict[str, str]:
+    db.execute(text("SELECT 1"))
     return {"status": "ok"}
-
-
-@app.get("/clients", response_model=list[ClientRead])
-def list_clients(
-    db: DataBaseSession,
-    limit: Annotated[int, Query(ge=1, le=100)] = 20,
-    offset: Annotated[int, Query(ge=0)] = 0,
-):
-    statement = (
-        select(Client)
-        .options(
-            load_only(Client.id, Client.email, Client.first_name, Client.last_name, Client.phone)
-        )
-        .order_by(Client.id)
-        .limit(limit)
-        .offset(offset)
-    )
-    try: 
-        return list(db.scalars(statement))
-    except OperationalError as error:
-        raise HTTPException(
-            status_code=503, detail="БД недоступна"
-        ) from error
