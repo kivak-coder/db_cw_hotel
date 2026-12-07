@@ -1,3 +1,83 @@
+-- ???????? ??????????? ??? ???????????? ?????? ? ??????????? ?????????.
+CREATE OR REPLACE FUNCTION assert_no_booking_overlap()
+RETURNS VOID
+LANGUAGE plpgsql
+VOLATILE AS $$
+BEGIN
+    PERFORM pg_advisory_xact_lock(190017, 1);
+    IF EXISTS (
+        SELECT 1
+        FROM booking_rooms br1
+        JOIN bookings b1 ON b1.id = br1.booking_id
+        JOIN booking_rooms br2
+            ON br1.room_id = br2.room_id
+            AND br1.booking_id < br2.booking_id
+        JOIN bookings b2 ON b2.id = br2.booking_id
+        WHERE b1.status <> 'cancelled'
+          AND b2.status <> 'cancelled'
+          AND b1.check_in_date < b2.check_out_date
+          AND b2.check_in_date < b1.check_out_date
+    ) THEN
+        RAISE EXCEPTION USING
+            ERRCODE ='P1002',
+            MESSAGE = 'Overlapping room bookings';
+    END IF;
+
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION check_booking_overlap()
+RETURNS TRIGGER
+LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM assert_no_booking_overlap();
+    RETURN NULL;
+END;
+$$;
+
+SELECT assert_no_booking_overlap();
+
+CREATE OR REPLACE TRIGGER trg_booking_rooms_overlap
+AFTER INSERT OR UPDATE ON booking_rooms
+FOR EACH STATEMENT
+EXECUTE FUNCTION check_booking_overlap();
+
+CREATE OR REPLACE TRIGGER trg_bookings_overlap
+AFTER UPDATE ON bookings
+FOR EACH STATEMENT
+EXECUTE FUNCTION check_booking_overlap();
+
+
+CREATE OR REPLACE FUNCTION check_booking_status()
+RETURNS TRIGGER
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF (OLD.status = 'pending'
+        AND NEW.status IN ('confirmed', 'cancelled'))
+    OR (OLD.status = 'confirmed'
+        AND NEW.status IN ('checked_in', 'cancelled'))
+    OR (OLD.status = 'checked_in'
+        AND NEW.status = 'checked_out')
+    THEN
+        RETURN NEW;
+    END IF;
+
+    RAISE EXCEPTION USING
+        ERRCODE = 'P1001',
+        MESSAGE = format(
+            'Invalid status transition: %s -> %s', OLD.status, NEW.status
+        );
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER trg_booking_status
+BEFORE UPDATE OF status ON bookings
+FOR EACH ROW
+WHEN (OLD.status IS DISTINCT FROM NEW.status)
+EXECUTE FUNCTION check_booking_status();
+
+
+-- SQL-???????? ? ??????????????.
 CREATE OR REPLACE FUNCTION calculate_booking_price(p_booking_id INT)
 RETURNS NUMERIC
 LANGUAGE plpgsql
@@ -108,3 +188,102 @@ BEGIN
     UPDATE bookings SET status = 'cancelled' WHERE id = p_booking_id;
 END;
 $$;
+
+
+-- ????????????? ?????? ??? ????????? ? ??????.
+CREATE OR REPLACE FUNCTION update_room_status_on_booking()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NEW.status = 'checked_in' AND OLD.status <> 'checked_in' THEN
+        UPDATE rooms SET status = 'occupied'
+        WHERE id IN (SELECT room_id FROM booking_rooms WHERE booking_id = NEW.id);
+    ELSIF NEW.status = 'checked_out' AND OLD.status <> 'checked_out' THEN
+        UPDATE rooms SET status = 'cleaning'
+        WHERE id IN (SELECT room_id FROM booking_rooms WHERE booking_id = NEW.id);
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER trg_bookings_room_status
+AFTER UPDATE OF status ON bookings
+FOR EACH ROW
+WHEN (OLD.status IS DISTINCT FROM NEW.status)
+EXECUTE FUNCTION update_room_status_on_booking();
+
+
+-- ????? ? ?????????? ????????? ????? ????????? ????????.
+ALTER TABLE bookings_audit ADD COLUMN IF NOT EXISTS changed_data JSONB;
+ALTER TABLE rooms_audit    ADD COLUMN IF NOT EXISTS changed_data JSONB;
+
+ALTER TABLE bookings_audit
+    ALTER COLUMN old_status DROP NOT NULL,
+    ALTER COLUMN new_status DROP NOT NULL;
+ALTER TABLE rooms_audit
+    ALTER COLUMN old_status DROP NOT NULL,
+    ALTER COLUMN new_status DROP NOT NULL;
+
+CREATE OR REPLACE FUNCTION log_booking_status_change()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    old_data JSONB := to_jsonb(OLD);
+    new_data JSONB := to_jsonb(NEW);
+BEGIN
+    IF old_data IS NOT DISTINCT FROM new_data THEN
+        RETURN NULL;
+    END IF;
+
+    INSERT INTO bookings_audit (
+        booking_id, old_status, new_status, operation, changed_data
+    )
+    VALUES (
+        COALESCE((new_data->>'id')::INT, (old_data->>'id')::INT),
+        old_data->>'status',
+        new_data->>'status',
+        TG_OP,
+        jsonb_build_object('old', old_data, 'new', new_data)
+    );
+    RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION log_room_status_change()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    old_data JSONB := to_jsonb(OLD);
+    new_data JSONB := to_jsonb(NEW);
+BEGIN
+    IF old_data IS NOT DISTINCT FROM new_data THEN
+        RETURN NULL;
+    END IF;
+
+    INSERT INTO rooms_audit (
+        room_id, old_status, new_status, operation, changed_data
+    )
+    VALUES (
+        COALESCE((new_data->>'id')::INT, (old_data->>'id')::INT),
+        old_data->>'status',
+        new_data->>'status',
+        TG_OP,
+        jsonb_build_object('old', old_data, 'new', new_data)
+    );
+    RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER trg_bookings_audit
+AFTER INSERT OR UPDATE OR DELETE ON bookings
+FOR EACH ROW
+EXECUTE FUNCTION log_booking_status_change();
+
+CREATE OR REPLACE TRIGGER trg_rooms_audit
+AFTER INSERT OR UPDATE OR DELETE ON rooms
+FOR EACH ROW
+EXECUTE FUNCTION log_room_status_change();
