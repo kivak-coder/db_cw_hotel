@@ -58,8 +58,8 @@ CREATE TABLE benchmark.booking_rooms (
         FOREIGN KEY (room_id) REFERENCES benchmark.rooms(id) ON DELETE RESTRICT
 );
 
-INSERT INTO benchmark.room_types (name, price, capacity, description)
-SELECT name, price, capacity, description FROM public.room_types;
+INSERT INTO benchmark.room_types (id, name, price, capacity, description)
+SELECT id, name, price, capacity, description FROM public.room_types;
 
 INSERT INTO benchmark.rooms (room_number, floor, area, room_type_id, status, is_season_price)
 SELECT room_number, floor, area, room_type_id, status, is_season_price FROM public.rooms;
@@ -88,7 +88,7 @@ FROM (
 INSERT INTO benchmark.booking_rooms (booking_id, room_id, price_at_booking)
 SELECT
     b.id,
-    1 + floor(random() * 50)::int,
+    1 + floor(random() * (SELECT count(*) FROM benchmark.rooms))::int,
     3000 + floor(random() * 12000)::numeric
 FROM benchmark.bookings b;
 

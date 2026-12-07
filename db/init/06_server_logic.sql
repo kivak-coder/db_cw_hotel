@@ -30,25 +30,17 @@ BEGIN
         v_total := v_total + v_base_price * v_nights;
 
         IF v_rec.is_season_price THEN
-            SELECT COALESCE(SUM(
-                       sp.price * (LEAST(sp.end_date, v_rec.check_out_date)
-                                   - GREATEST(sp.start_date, v_rec.check_in_date))
-                   ), 0)
-            INTO v_season_price
-            FROM season_prices sp
-            WHERE sp.room_id = v_rec.room_id
-              AND sp.start_date < v_rec.check_out_date
-              AND sp.end_date   > v_rec.check_in_date;
-
-            SELECT COALESCE(SUM(
+            SELECT COALESCE(SUM(price * nights), 0), COALESCE(SUM(nights), 0)
+            INTO v_season_price, v_season_days
+            FROM (
+                SELECT sp.price,
                        LEAST(sp.end_date, v_rec.check_out_date)
-                       - GREATEST(sp.start_date, v_rec.check_in_date)
-                   ), 0)
-            INTO v_season_days
-            FROM season_prices sp
-            WHERE sp.room_id = v_rec.room_id
-              AND sp.start_date < v_rec.check_out_date
-              AND sp.end_date   > v_rec.check_in_date;
+                           - GREATEST(sp.start_date, v_rec.check_in_date) AS nights
+                FROM season_prices sp
+                WHERE sp.room_id = v_rec.room_id
+                  AND sp.start_date < v_rec.check_out_date
+                  AND sp.end_date > v_rec.check_in_date
+            ) AS seasonal_stays;
 
             v_total := v_total - v_base_price * v_season_days + v_season_price;
         END IF;
@@ -70,38 +62,17 @@ AS $$
 DECLARE
     v_booking_id INT;
     v_price NUMERIC;
-    v_conflict INT;
 BEGIN
-    IF p_check_out <= p_check_in THEN
-        RAISE EXCEPTION 'Дата выезда (%) должна быть позже даты заезда (%)',
-            p_check_out, p_check_in;
-    END IF;
-
-    IF NOT EXISTS (SELECT 1 FROM clients WHERE id = p_client_id) THEN
-        RAISE EXCEPTION 'Клиент с id=% не найден', p_client_id;
-    END IF;
-
-    IF NOT EXISTS (SELECT 1 FROM rooms WHERE id = p_room_id) THEN
-        RAISE EXCEPTION 'Номер с id=% не найден', p_room_id;
-    END IF;
-
-    SELECT COUNT(*) INTO v_conflict
-    FROM bookings b
-    JOIN booking_rooms br ON br.booking_id = b.id
-    WHERE br.room_id = p_room_id
-      AND b.status IN ('pending','confirmed','checked_in')
-      AND b.check_in_date < p_check_out
-      AND b.check_out_date > p_check_in;
-
-    IF v_conflict > 0 THEN
-        RAISE EXCEPTION 'Номер % уже забронирован на период % — %',
-            p_room_id, p_check_in, p_check_out;
-    END IF;
-
     SELECT rt.price INTO v_price
     FROM rooms r
     JOIN room_types rt ON rt.id = r.room_type_id
     WHERE r.id = p_room_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION USING
+            ERRCODE = '23503',
+            MESSAGE = format('Номер с id=%s не найден', p_room_id);
+    END IF;
 
     INSERT INTO bookings (client_id, check_in_date, check_out_date, status)
     VALUES (p_client_id, p_check_in, p_check_out, 'pending')
@@ -111,9 +82,6 @@ BEGIN
     VALUES (v_booking_id, p_room_id, v_price);
 
     RETURN v_booking_id;
-EXCEPTION
-    WHEN OTHERS THEN
-        RAISE EXCEPTION 'Ошибка при создании брони: %', SQLERRM;
 END;
 $$;
 
@@ -124,18 +92,17 @@ AS $$
 DECLARE
     v_status TEXT;
 BEGIN
-    SELECT status INTO v_status FROM bookings WHERE id = p_booking_id;
+    SELECT status INTO v_status
+    FROM bookings
+    WHERE id = p_booking_id
+    FOR UPDATE;
 
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Бронь с id=% не найдена', p_booking_id;
     END IF;
 
-    IF v_status = 'checked_out' THEN
-        RAISE EXCEPTION 'Нельзя отменить бронь в статусе checked_out';
-    END IF;
-
     IF v_status = 'cancelled' THEN
-        RAISE EXCEPTION 'Бронь уже отменена';
+        RAISE EXCEPTION USING ERRCODE = 'P1001', MESSAGE = 'Бронь уже отменена';
     END IF;
 
     UPDATE bookings SET status = 'cancelled' WHERE id = p_booking_id;

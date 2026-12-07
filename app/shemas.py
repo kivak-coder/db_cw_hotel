@@ -209,6 +209,10 @@ class BookingWrite(InputSchema):
         return self
 
 
+class BookingCreate(BookingWrite):
+    status: Literal["pending"] = "pending"
+
+
 class BookingPatch(PatchSchema):
     model_config = ConfigDict(json_schema_extra={"examples": [{"status": "confirmed"}]})
 

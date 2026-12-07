@@ -5,8 +5,8 @@ from fastapi import APIRouter, Response, HTTPException
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.orm import selectinload
 
-from ..models import Booking, BookingRoom, Cleaning, Room
-from ..shemas import BookingPatch, BookingRead
+from ..models import Booking, BookingRoom, Cleaning
+from ..shemas import BookingCreate, BookingPatch, BookingRead
 from ..shemas import BookingStatus, BookingWrite, PositiveInt
 from .crud import Db, PageLimit, PageOffset, require_row
 
@@ -57,7 +57,7 @@ def get_booking(booking_id: PositiveInt, db: Db):
 
 
 @router.post("", response_model=BookingRead, status_code=201)
-def create_booking(body: BookingWrite, db: Db):
+def create_booking(body: BookingCreate, db: Db):
     with db.begin():
         booking = Booking(**body.model_dump(exclude={"rooms"}))
         booking.booking_rooms = [
@@ -70,6 +70,10 @@ def create_booking(body: BookingWrite, db: Db):
 
 def update_booking(booking_id: int, changes: dict, db: Db) -> BookingRead:
     rooms = changes.pop("rooms", None)
+    check_in_after_replacing_rooms = rooms is not None and changes.get("status") == "checked_in"
+    if check_in_after_replacing_rooms:
+        changes.pop("status")
+
     if changes:
         statement = (
             update(Booking)
@@ -85,6 +89,16 @@ def update_booking(booking_id: int, changes: dict, db: Db) -> BookingRead:
         )
 
     with db.begin():
+        if changes.get("status") == "checked_out":
+            current_status = require_row(db.scalar(
+                select(Booking.status).where(Booking.id == booking_id).with_for_update()
+            ))
+            if current_status != "checked_out":
+                raise HTTPException(
+                    status_code=409,
+                    detail="Для выезда используйте POST /bookings/{booking_id}/check-out",
+                )
+
         require_row(db.scalar(statement))
         if rooms is not None:
             db.execute(delete(BookingRoom).where(
@@ -92,6 +106,10 @@ def update_booking(booking_id: int, changes: dict, db: Db) -> BookingRead:
             db.execute(
                 insert(BookingRoom),
                 [{"booking_id": booking_id, **room} for room in rooms],
+            )
+        if check_in_after_replacing_rooms:
+            db.execute(
+                update(Booking).where(Booking.id == booking_id).values(status="checked_in")
             )
         return BookingRead.model_validate(
             get_booking_with_rooms(booking_id, db))
@@ -142,12 +160,6 @@ def check_out_booking(booking_id: PositiveInt, db: Db) -> BookingRead:
 
         booking.status = "checked_out"
         db.flush()
-
-        db.execute(
-            update(Room)
-            .where(Room.id.in_(room_ids))
-            .values(status="cleaning")
-        )
 
         scheduled_at = datetime.now(timezone.utc)
         db.add_all(

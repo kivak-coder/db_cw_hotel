@@ -217,7 +217,7 @@ BEGIN
              (booking_id, room_id, price_at_booking)
              VALUES (%s, 1, 3500)', booking2
         ),
-        'P0001'
+        'P1002'
     );
 
     --Заезд в день выезда разрешён
@@ -241,7 +241,7 @@ BEGIN
             'UPDATE bookings SET status = %L WHERE id = %s',
             'checked_out', booking1
         ),
-        'P0001'
+        'P1001'
     );
 
     -- Разрешённые переходы
@@ -265,7 +265,7 @@ BEGIN
             'UPDATE bookings SET status = %L WHERE id = %s',
             'confirmed', booking1
         ),
-        'P0001'
+        'P1001'
     );
 
     -- Отменённое бронирование не блокирует номер

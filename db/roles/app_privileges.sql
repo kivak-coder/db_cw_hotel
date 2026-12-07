@@ -35,6 +35,7 @@ GRANT SELECT,
 ON public.bookings TO hotel_app;
 
 GRANT SELECT, INSERT, DELETE ON public.booking_rooms TO hotel_app;
+GRANT SELECT (room_id, price, start_date, end_date) ON public.season_prices TO hotel_app;
 
 GRANT USAGE ON SEQUENCE
     public.clients_id_seq,
@@ -45,8 +46,8 @@ GRANT USAGE ON SEQUENCE
     public.bookings_id_seq
 TO hotel_app;
 
-GRANT INSERT (booking_id, old_status, new_status)
+GRANT INSERT (booking_id, old_status, new_status, operation, changed_data)
 ON public.bookings_audit TO hotel_app;
 
-GRANT INSERT (room_id, old_status, new_status)
+GRANT INSERT (room_id, old_status, new_status, operation, changed_data)
 ON public.rooms_audit TO hotel_app;
