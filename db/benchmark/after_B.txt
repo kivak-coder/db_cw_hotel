@@ -1,0 +1,43 @@
+Sort  (cost=4396.66..4396.68 rows=5 width=48) (actual time=74.655..74.664 rows=5 loops=1)
+  Sort Key: (sum(br.price_at_booking)) DESC
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=1430
+  ->  HashAggregate  (cost=4396.54..4396.61 rows=5 width=48) (actual time=74.633..74.644 rows=5 loops=1)
+        Group Key: rt.name
+        Batches: 1  Memory Usage: 24kB
+        Buffers: shared hit=1430
+        ->  Hash Join  (cost=2255.70..4230.07 rows=22197 width=13) (actual time=12.471..65.982 rows=21996 loops=1)
+              Hash Cond: (r.room_type_id = rt.id)
+              Buffers: shared hit=1430
+              ->  Hash Join  (cost=2254.59..4121.30 rows=22197 width=9) (actual time=12.441..59.875 rows=21996 loops=1)
+                    Hash Cond: (br.room_id = r.id)
+                    Buffers: shared hit=1429
+                    ->  Hash Join  (cost=2252.46..4055.97 rows=22197 width=9) (actual time=12.406..53.495 rows=21996 loops=1)
+                          Hash Cond: (br.booking_id = b.id)
+                          Buffers: shared hit=1428
+                          ->  Seq Scan on booking_rooms br  (cost=0.00..1541.00 rows=100000 width=13) (actual time=0.007..9.955 rows=100000 loops=1)
+                                Buffers: shared hit=541
+                          ->  Hash  (cost=1975.00..1975.00 rows=22197 width=4) (actual time=12.354..12.357 rows=21996 loops=1)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1030kB
+                                Buffers: shared hit=887
+                                ->  Bitmap Heap Scan on bookings b  (cost=741.80..1975.00 rows=22197 width=4) (actual time=2.852..8.691 rows=21996 loops=1)
+                                      Recheck Cond: ((check_in_date >= '2025-01-01'::date) AND (check_in_date < '2026-01-01'::date) AND (status = ANY ('{confirmed,checked_in,checked_out}'::text[])))
+                                      Heap Blocks: exact=817
+                                      Buffers: shared hit=887
+                                      ->  Bitmap Index Scan on idx_bench_bookings_dates_status  (cost=0.00..736.26 rows=22197 width=0) (actual time=2.734..2.735 rows=21996 loops=1)
+                                            Index Cond: ((check_in_date >= '2025-01-01'::date) AND (check_in_date < '2026-01-01'::date) AND (status = ANY ('{confirmed,checked_in,checked_out}'::text[])))
+                                            Buffers: shared hit=70
+                    ->  Hash  (cost=1.50..1.50 rows=50 width=8) (actual time=0.028..0.029 rows=50 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on rooms r  (cost=0.00..1.50 rows=50 width=8) (actual time=0.006..0.015 rows=50 loops=1)
+                                Buffers: shared hit=1
+              ->  Hash  (cost=1.05..1.05 rows=5 width=12) (actual time=0.022..0.023 rows=5 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on room_types rt  (cost=0.00..1.05 rows=5 width=12) (actual time=0.015..0.016 rows=5 loops=1)
+                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.617 ms
+Execution Time: 74.781 ms
