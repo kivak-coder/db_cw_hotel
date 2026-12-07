@@ -1,0 +1,40 @@
+Sort  (cost=5154.48..5156.23 rows=700 width=72) (actual time=88.475..88.480 rows=5 loops=1)
+  Sort Key: (sum(br.price_at_booking)) DESC
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=1360
+  ->  HashAggregate  (cost=5112.65..5121.40 rows=700 width=72) (actual time=88.460..88.469 rows=5 loops=1)
+        Group Key: rt.name
+        Batches: 1  Memory Usage: 49kB
+        Buffers: shared hit=1360
+        ->  Hash Join  (cost=3025.36..4946.09 rows=22207 width=37) (actual time=25.277..78.707 rows=21996 loops=1)
+              Hash Cond: (r.room_type_id = rt.id)
+              Buffers: shared hit=1360
+              ->  Hash Join  (cost=2999.61..4861.70 rows=22207 width=9) (actual time=25.228..72.636 rows=21996 loops=1)
+                    Hash Cond: (br.room_id = r.id)
+                    Buffers: shared hit=1359
+                    ->  Hash Join  (cost=2969.59..4773.10 rows=22207 width=9) (actual time=25.185..65.965 rows=21996 loops=1)
+                          Hash Cond: (br.booking_id = b.id)
+                          Buffers: shared hit=1358
+                          ->  Seq Scan on booking_rooms br  (cost=0.00..1541.00 rows=100000 width=13) (actual time=0.003..10.419 rows=100000 loops=1)
+                                Buffers: shared hit=541
+                          ->  Hash  (cost=2692.00..2692.00 rows=22207 width=4) (actual time=25.109..25.110 rows=21996 loops=1)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1030kB
+                                Buffers: shared hit=817
+                                ->  Seq Scan on bookings b  (cost=0.00..2692.00 rows=22207 width=4) (actual time=0.008..19.938 rows=21996 loops=1)
+                                      Filter: ((check_in_date >= '2025-01-01'::date) AND (check_in_date < '2026-01-01'::date) AND (status = ANY ('{confirmed,checked_in,checked_out}'::text[])))
+                                      Rows Removed by Filter: 78004
+                                      Buffers: shared hit=817
+                    ->  Hash  (cost=18.90..18.90 rows=890 width=8) (actual time=0.036..0.037 rows=50 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on rooms r  (cost=0.00..18.90 rows=890 width=8) (actual time=0.023..0.028 rows=50 loops=1)
+                                Buffers: shared hit=1
+              ->  Hash  (cost=17.00..17.00 rows=700 width=36) (actual time=0.042..0.042 rows=5 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on room_types rt  (cost=0.00..17.00 rows=700 width=36) (actual time=0.036..0.037 rows=5 loops=1)
+                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=12
+Planning Time: 0.664 ms
+Execution Time: 88.545 ms
