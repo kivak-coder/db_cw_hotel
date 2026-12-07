@@ -4,7 +4,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from .errors import handle_database_error
-from .routers import bookings, cleanings, clients, rooms, staff
+from .routers import bookings, cleanings, clients, rooms, staff, reports
 from .routers.crud import Db
 
 
@@ -17,6 +17,7 @@ app.include_router(rooms.router)
 app.include_router(staff.router)
 app.include_router(cleanings.router)
 app.include_router(bookings.router)
+app.include_router(reports.router)
 
 
 @app.get("/", include_in_schema=False)

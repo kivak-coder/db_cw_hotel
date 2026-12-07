@@ -1,14 +1,14 @@
 from typing import Literal
+from datetime import datetime, timezone
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Response, HTTPException
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy.orm import selectinload
 
-from ..models import Booking, BookingRoom
+from ..models import Booking, BookingRoom, Cleaning, Room
 from ..shemas import BookingPatch, BookingRead
 from ..shemas import BookingStatus, BookingWrite, PositiveInt
 from .crud import Db, PageLimit, PageOffset, require_row
-
 
 router = APIRouter(prefix="/bookings", tags=["Bookings"])
 
@@ -114,3 +114,50 @@ def delete_booking(booking_id: PositiveInt, db: Db) -> Response:
     with db.begin():
         require_row(db.scalar(statement))
     return Response(status_code=204)
+
+
+@router.post("/{booking_id}/check-out", response_model=BookingRead)
+def check_out_booking(booking_id: PositiveInt, db: Db) -> BookingRead:
+    with db.begin():
+        statement = (
+            select(Booking)
+            .where(Booking.id == booking_id)
+            .options(selectinload(Booking.booking_rooms))
+            .with_for_update()
+        )
+        booking = require_row(db.scalar(statement))
+
+        if booking.status != "checked_in":
+            raise HTTPException(
+                status_code=409,
+                detail="Оформить выезд можно только после заселения",
+            )
+
+        room_ids = [item.room_id for item in booking.booking_rooms]
+        if not room_ids:
+            raise HTTPException(
+                status_code=409,
+                detail="В бронировании нет номеров",
+            )
+
+        booking.status = "checked_out"
+        db.flush()
+
+        db.execute(
+            update(Room)
+            .where(Room.id.in_(room_ids))
+            .values(status="cleaning")
+        )
+
+        scheduled_at = datetime.now(timezone.utc)
+        db.add_all(
+            Cleaning(
+                room_id=room_id,
+                scheduled_at=scheduled_at,
+                status="scheduled",
+            )
+            for room_id in room_ids
+        )
+        db.flush()
+
+        return BookingRead.model_validate(booking)

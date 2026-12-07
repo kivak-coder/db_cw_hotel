@@ -95,10 +95,12 @@ CREATE TABLE cleanings (
 );
 
 
-CREATE FUNCTION check_booking_overlap()
+CREATE OR REPLACE FUNCTION check_booking_overlap()
 RETURNS TRIGGER
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql
+VOLATILE AS $$
 BEGIN
+    PERFORM pg_advisory_xact_lock(190017, 1); 
     IF EXISTS (
         SELECT 1
         FROM booking_rooms br1
@@ -112,7 +114,9 @@ BEGIN
           AND b1.check_in_date < b2.check_out_date
           AND b2.check_in_date < b1.check_out_date
     ) THEN
-        RAISE EXCEPTION 'Overlapping room bookings';
+        RAISE EXCEPTION USING
+            ERRCODE ='P1002',
+            MESSAGE = 'Overlapping room bookings';
     END IF;
 
     RETURN NULL;
@@ -130,7 +134,7 @@ FOR EACH STATEMENT
 EXECUTE FUNCTION check_booking_overlap();
 
 
-CREATE FUNCTION check_booking_status()
+CREATE OR REPLACE FUNCTION check_booking_status()
 RETURNS TRIGGER
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -144,9 +148,11 @@ BEGIN
         RETURN NEW;
     END IF;
 
-    RAISE EXCEPTION
-        'Invalid status transition: % -> %',
-        OLD.status, NEW.status;
+    RAISE EXCEPTION USING
+        ERRCODE = 'P1001',
+        MESSAGE = format(
+            'Invalid status transition: %s -> %s', OLD.status, NEW.status
+        );
 END;
 $$;
 
