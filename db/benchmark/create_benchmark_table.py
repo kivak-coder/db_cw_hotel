@@ -27,7 +27,6 @@ def parse_explain(text: str) -> dict:
     return result
 
 def format_row(name: str, before: dict, after: dict) -> str:
-    """Формирует строку markdown-таблицы."""
     t_before = before["time_ms"] or 0
     t_after = after["time_ms"] or 0
     speedup = (t_before / t_after) if t_after else 0
@@ -49,7 +48,6 @@ def main():
     ]
 
     print("| Запрос | Время до (мс) | План до | Время после (мс) | План после | Ускорение |")
-    print("|---|---|---|---|---|---|")
 
     for name, before_file, after_file in pairs:
         before_path = Path(before_file)
