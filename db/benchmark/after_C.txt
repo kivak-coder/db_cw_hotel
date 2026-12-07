@@ -1,0 +1,26 @@
+Limit  (cost=3009.77..3009.80 rows=10 width=60) (actual time=53.862..53.869 rows=10 loops=1)
+  Buffers: shared hit=879
+  ->  Sort  (cost=3009.77..3022.27 rows=5000 width=60) (actual time=53.859..53.863 rows=10 loops=1)
+        Sort Key: (count(b.id)) DESC
+        Sort Method: top-N heapsort  Memory: 26kB
+        Buffers: shared hit=879
+        ->  HashAggregate  (cost=2826.73..2901.73 rows=5000 width=60) (actual time=51.547..52.904 rows=5000 loops=1)
+              Group Key: c.id
+              Batches: 1  Memory Usage: 721kB
+              Buffers: shared hit=879
+              ->  Hash Join  (cost=174.50..2525.03 rows=60340 width=24) (actual time=1.560..37.894 rows=60225 loops=1)
+                    Hash Cond: (b.client_id = c.id)
+                    Buffers: shared hit=879
+                    ->  Seq Scan on bookings b  (cost=0.00..2192.00 rows=60340 width=8) (actual time=0.014..20.117 rows=60225 loops=1)
+                          Filter: (status = ANY ('{confirmed,checked_in,checked_out}'::text[]))
+                          Rows Removed by Filter: 39775
+                          Buffers: shared hit=817
+                    ->  Hash  (cost=112.00..112.00 rows=5000 width=20) (actual time=1.533..1.534 rows=5000 loops=1)
+                          Buckets: 8192  Batches: 1  Memory Usage: 322kB
+                          Buffers: shared hit=62
+                          ->  Seq Scan on clients c  (cost=0.00..112.00 rows=5000 width=20) (actual time=0.005..0.639 rows=5000 loops=1)
+                                Buffers: shared hit=62
+Planning:
+  Buffers: shared hit=15
+Planning Time: 0.404 ms
+Execution Time: 54.010 ms

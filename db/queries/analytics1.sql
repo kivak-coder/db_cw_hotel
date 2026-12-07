@@ -1,3 +1,5 @@
+--аналитика и ранжирование по типам номеров: кол-во уникальных бронирований, выручка, средний чек, доля в общей выручке
+
 WITH active_bookings AS (
     SELECT 
         b.id AS booking_id,
@@ -45,3 +47,5 @@ SELECT
     revenue_share_percent AS "Доля в общей выручке (%)"
 FROM ranked_report
 ORDER BY revenue_rank;
+
+
