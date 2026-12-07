@@ -1,3 +1,5 @@
+--выводит статистику по номерам (кол-во, площадь, мин/макс этаж)
+
 SELECT 
     rt.name AS room_type_name,
     COUNT(r.id) AS total_rooms,
@@ -8,6 +10,7 @@ FROM room_types rt
 LEFT JOIN rooms r ON rt.id = r.room_type_id
 GROUP BY rt.id, rt.name;
 
+--выводит статистику по клиентам (кол-во бронирований, сумма потраченных на бронирования, среняя цена номера)
 SELECT 
     c.id AS client_id,
     c.first_name || ' ' || c.last_name AS client_full_name,
@@ -23,6 +26,7 @@ HAVING COUNT(DISTINCT b.id) > 1
    AND SUM(br.price_at_booking) > 15000.00
 ORDER BY total_spent DESC;
 
+--выводит статистику сезонных цен по типам номеров (средняя, мин/макс, общее кол-во) 
 SELECT 
     rt.name AS room_type_name,
     rt.price AS base_catalog_price,
