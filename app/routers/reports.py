@@ -12,13 +12,9 @@ queries_dir = Path(__file__).resolve().parents[2] / "db" / "queries"
 room_type_performance = text(
     (queries_dir / "analytics1.sql").read_text(encoding="utf-8")
 )
-monthly_occupancy = text("""
-    SELECT month, room_type_id, room_type_name,
-           booked_room_nights, total_room_nights,
-           occupancy_percent, change_from_previous_month_pp
-    FROM public.mv_monthly_occupancy
-    ORDER BY month, room_type_id
-""")
+monthly_occupancy = text(
+    (queries_dir / "analytics2.sql").read_text(encoding="utf-8")
+)
 
 
 class RoomTypePerformanceRow(BaseModel):
@@ -59,7 +55,6 @@ def get_room_type_performance(db: Db):
     "/monthly-occupancy",
     response_model=list[MonthlyOccupancyRow],
     summary="Месячная загрузка по типам номеров",
-    description="Данные на момент последнего обновления сводки",
 )
 def get_monthly_occupancy(db: Db):
     return db.execute(monthly_occupancy).mappings().all()

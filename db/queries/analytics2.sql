@@ -1,4 +1,3 @@
-CREATE MATERIALIZED VIEW mv_monthly_occupancy AS
 WITH reserved_stays AS (
     SELECT id, check_in_date, check_out_date
     FROM bookings
@@ -57,4 +56,5 @@ SELECT *,
        occupancy_percent - lag(occupancy_percent) OVER (
            PARTITION BY room_type_id ORDER BY month
        ) AS change_from_previous_month_pp
-FROM occupancy;
+FROM occupancy
+ORDER BY month, room_type_id;
