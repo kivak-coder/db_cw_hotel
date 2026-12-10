@@ -1,6 +1,7 @@
 import re
 from pathlib import Path
 
+
 def parse_explain(text: str) -> dict:
     result = {
         "time_ms": None,
@@ -26,6 +27,7 @@ def parse_explain(text: str) -> dict:
 
     return result
 
+
 def format_row(name: str, before: dict, after: dict) -> str:
     t_before = before["time_ms"] or 0
     t_after = after["time_ms"] or 0
@@ -39,6 +41,7 @@ def format_row(name: str, before: dict, after: dict) -> str:
         f"| {after['scan_type']} "
         f"| {speedup:.2f}× |"
     )
+
 
 def main():
     pairs = [
@@ -61,6 +64,7 @@ def main():
         after = parse_explain(after_path.read_text(encoding="utf-8"))
 
         print(format_row(name, before, after))
+
 
 if __name__ == "__main__":
     main()

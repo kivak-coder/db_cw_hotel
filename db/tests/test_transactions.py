@@ -92,19 +92,34 @@ def test_checkout_rolls_back_then_succeeds(booking_case):
             response = api.post(f"{path}/check-out")
             assert response.status_code == 422, response.text
             assert api.get(path).json()["status"] == "checked_in"
-            assert api.get(f"/rooms/{room_id}").json()["status"] == "occupied"
+            room = api.get(f"/rooms/{room_id}").json()
+            assert room["status"] == "occupied"
             with admin.connect() as conn:
-                assert conn.scalar(text(
-                    "SELECT count(*) FROM bookings_audit "
-                    "WHERE booking_id = :booking_id AND new_status = 'checked_out'"
-                ), {"booking_id": booking["id"]}) == 0
-                assert conn.scalar(text(
-                    "SELECT count(*) FROM rooms_audit "
-                    "WHERE room_id = :room_id AND new_status = 'cleaning'"
-                ), {"room_id": room_id}) == 0
-                assert conn.scalar(text(
-                    "SELECT count(*) FROM cleanings WHERE room_id = :room_id"
-                ), {"room_id": room_id}) == 0
+                booking_audit_count = conn.scalar(
+                    text(
+                        "SELECT count(*) FROM bookings_audit "
+                        "WHERE booking_id = :booking_id "
+                        "AND new_status='checked_out'"
+                    ),
+                    {"booking_id": booking["id"]},
+                )
+                room_audit_count = conn.scalar(
+                    text(
+                        "SELECT count(*) FROM rooms_audit "
+                        "WHERE room_id = :room_id AND new_status = 'cleaning'"
+                    ),
+                    {"room_id": room_id},
+                )
+                cleaning_count = conn.scalar(
+                    text(
+                        "SELECT count(*) FROM cleanings "
+                        "WHERE room_id = :room_id"
+                    ),
+                    {"room_id": room_id},
+                )
+                assert booking_audit_count == 0
+                assert room_audit_count == 0
+                assert cleaning_count == 0
         finally:
             with admin.begin() as conn:
                 conn.execute(text(
@@ -129,7 +144,9 @@ def test_checkout_rolls_back_then_succeeds(booking_case):
         admin.dispose()
 
 
-def test_only_checkout_operation_can_transition_booking_to_checked_out(booking_case):
+def test_only_checkout_operation_can_transition_booking_to_checked_out(
+    booking_case,
+):
     api, room_id, body = booking_case
     post(api, "/bookings", {**body, "status": "checked_out"}, expected=422)
     booking = post(api, "/bookings", body)
@@ -150,17 +167,27 @@ def test_only_checkout_operation_can_transition_booking_to_checked_out(booking_c
     assert api.get(f"/rooms/{room_id}").json()["status"] == "occupied"
 
 
-def test_sql_booking_operations_preserve_conflict_code_and_rollback(booking_case):
+def test_sql_booking_operations_preserve_conflict_code_and_rollback(
+    booking_case,
+):
     _, room_id, body = booking_case
     params = {"client": body["client_id"], "room": room_id}
-    create = text("SELECT create_booking(:client, :room, DATE '2099-12-10', DATE '2099-12-12')")
+    create = text(
+        "SELECT create_booking("
+        ":client, :room, DATE '2099-12-10', DATE '2099-12-12')"
+    )
     with engine.connect() as conn:
         booking_id = conn.scalar(create, params)
-        assert conn.scalar(text("SELECT calculate_booking_price(:id)"), {"id": booking_id}) == 2400
+        booking_price = conn.scalar(
+            text("SELECT calculate_booking_price(:id)"),
+            {"id": booking_id},
+        )
+        assert booking_price == 2400
 
         with pytest.raises(DBAPIError) as error, conn.begin_nested():
             conn.scalar(create, params)
-        assert error.value.orig.sqlstate == "P1002"
+        sqlstate = getattr(error.value.orig, "sqlstate", None)
+        assert sqlstate == "P1002"
         assert conn.scalar(text(
             "SELECT count(*) FROM bookings WHERE client_id = :client"
         ), params) == 1
@@ -172,7 +199,9 @@ def test_sql_booking_operations_preserve_conflict_code_and_rollback(booking_case
         assert conn.scalar(create, params) != booking_id
 
 
-def test_audit_captures_insert_update_and_delete_for_bookings_and_rooms(booking_case):
+def test_audit_captures_insert_update_and_delete_for_bookings_and_rooms(
+    booking_case,
+):
     api, room_id, body = booking_case
     booking = post(api, "/bookings", body)
     booking_path = f"/bookings/{booking['id']}"
@@ -190,14 +219,22 @@ def test_audit_captures_insert_update_and_delete_for_bookings_and_rooms(booking_
     admin = create_engine(os.environ["TEST_ADMIN_DATABASE_URL"])
     try:
         with admin.connect() as conn:
-            booking_audit = conn.execute(text(
-                "SELECT operation, changed_data, changed_dt FROM bookings_audit "
-                "WHERE booking_id = :id ORDER BY audit_id"
-            ), {"id": booking["id"]}).mappings().all()
-            room_audit = conn.execute(text(
-                "SELECT operation, changed_data, changed_dt FROM rooms_audit "
-                "WHERE room_id = :id ORDER BY audit_id"
-            ), {"id": room_id}).mappings().all()
+            booking_audit = conn.execute(
+                text(
+                    "SELECT operation, changed_data, changed_dt "
+                    "FROM bookings_audit WHERE booking_id = :id "
+                    "ORDER BY audit_id"
+                ),
+                {"id": booking["id"]},
+            ).mappings().all()
+            room_audit = conn.execute(
+                text(
+                    "SELECT operation, changed_data, changed_dt "
+                    "FROM rooms_audit WHERE room_id = :id "
+                    "ORDER BY audit_id"
+                ),
+                {"id": room_id},
+            ).mappings().all()
     finally:
         admin.dispose()
 
@@ -205,9 +242,15 @@ def test_audit_captures_insert_update_and_delete_for_bookings_and_rooms(booking_
         (booking_audit, "check_out_date", "2099-12-12", "2099-12-13"),
         (room_audit, "floor", 1, 2),
     ):
-        assert [row["operation"] for row in journal] == ["INSERT", "UPDATE", "DELETE"]
+        operations = [row["operation"] for row in journal]
+        assert operations == ["INSERT", "UPDATE", "DELETE"]
         assert all(row["changed_dt"] is not None for row in journal)
-        insert_data, update_data, delete_data = (row["changed_data"] for row in journal)
-        assert insert_data["old"] is None and insert_data["new"][field] == before
-        assert update_data["old"][field] == before and update_data["new"][field] == after
-        assert delete_data["old"][field] == after and delete_data["new"] is None
+        insert_data, update_data, delete_data = (
+            row["changed_data"] for row in journal
+        )
+        assert insert_data["old"] is None
+        assert insert_data["new"][field] == before
+        assert update_data["old"][field] == before
+        assert update_data["new"][field] == after
+        assert delete_data["old"][field] == after
+        assert delete_data["new"] is None
