@@ -83,3 +83,7 @@ Pop-Location
 ```powershell
 .\.venv\Scripts\python.exe -m dotenv run -- .\.venv\Scripts\python.exe -m pytest db/tests/test_constraints.py -q -rP
 ```
+
+## Вклад каждого из участников команды:
+### Ефремова Виктория - проектирование и создание базы данных, проектирование и создание API 
+### Скворцов Юрий - реализация серверной логики и проверка оптимизации и производительности
