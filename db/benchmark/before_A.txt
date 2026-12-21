@@ -1,24 +1,193 @@
-GroupAggregate  (cost=2932021.12..2998684.45 rows=200 width=48) (actual time=492.682..497.469 rows=12 loops=1)
+PostgreSQL: 17.12 (Debian 17.12-1.pgdg12+1)
+shared_buffers: 128MB
+Baseline maintenance: VACUUM (ANALYZE)
+Warm-up runs: 2
+Measured runs: 7
+
+--- Run 1 ---
+GroupAggregate  (cost=2915708.26..2982008.26 rows=200 width=48) (actual time=270.880..274.113 rows=12 loops=1)
   Group Key: m.month
   Buffers: shared hit=817
-  ->  Sort  (cost=2932021.12..2954241.39 rows=8888111 width=12) (actual time=492.212..494.048 rows=32664 loops=1)
+  ->  Sort  (cost=2915708.26..2937807.42 rows=8839667 width=12) (actual time=270.513..271.788 rows=32192 loops=1)
         Sort Key: m.month, b.id
-        Sort Method: quicksort  Memory: 1789kB
+        Sort Method: quicksort  Memory: 1775kB
         Buffers: shared hit=817
-        ->  Nested Loop  (cost=0.01..1602386.99 rows=8888111 width=12) (actual time=175.558..482.039 rows=32664 loops=1)
+        ->  Nested Loop  (cost=0.01..1593665.90 rows=8839667 width=12) (actual time=97.912..266.448 rows=32192 loops=1)
               Join Filter: ((b.check_out_date > m.month) AND (b.check_in_date < (m.month + '1 mon'::interval)))
-              Rows Removed by Join Filter: 928128
+              Rows Removed by Join Filter: 923452
               Buffers: shared hit=817
-              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=175.488..175.504 rows=12 loops=1)
-              ->  Materialize  (cost=0.00..2716.97 rows=79993 width=12) (actual time=0.005..8.527 rows=80066 loops=12)
+              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=97.861..97.872 rows=12 loops=1)
+              ->  Materialize  (cost=0.00..2714.78 rows=79557 width=12) (actual time=0.002..4.529 rows=79637 loops=12)
                     Buffers: shared hit=817
-                    ->  Seq Scan on bookings b  (cost=0.00..2317.00 rows=79993 width=12) (actual time=0.053..22.592 rows=80066 loops=1)
+                    ->  Seq Scan on bookings b  (cost=0.00..2317.00 rows=79557 width=12) (actual time=0.024..11.215 rows=79637 loops=1)
                           Filter: (status = ANY ('{pending,confirmed,checked_in,checked_out}'::text[]))
-                          Rows Removed by Filter: 19934
+                          Rows Removed by Filter: 20363
                           Buffers: shared hit=817
-Planning Time: 0.213 ms
+Planning Time: 0.120 ms
 JIT:
   Functions: 18
   Options: Inlining true, Optimization true, Expressions true, Deforming true
-  Timing: Generation 2.637 ms (Deform 0.765 ms), Inlining 38.963 ms, Optimization 86.749 ms, Emission 49.785 ms, Total 178.134 ms
-Execution Time: 501.252 ms
+  Timing: Generation 0.766 ms (Deform 0.289 ms), Inlining 9.808 ms, Optimization 52.019 ms, Emission 36.047 ms, Total 98.639 ms
+Execution Time: 275.612 ms
+
+
+--- Run 2 ---
+GroupAggregate  (cost=2915708.26..2982008.26 rows=200 width=48) (actual time=265.266..268.066 rows=12 loops=1)
+  Group Key: m.month
+  Buffers: shared hit=817
+  ->  Sort  (cost=2915708.26..2937807.42 rows=8839667 width=12) (actual time=264.954..266.050 rows=32192 loops=1)
+        Sort Key: m.month, b.id
+        Sort Method: quicksort  Memory: 1775kB
+        Buffers: shared hit=817
+        ->  Nested Loop  (cost=0.01..1593665.90 rows=8839667 width=12) (actual time=92.524..259.365 rows=32192 loops=1)
+              Join Filter: ((b.check_out_date > m.month) AND (b.check_in_date < (m.month + '1 mon'::interval)))
+              Rows Removed by Join Filter: 923452
+              Buffers: shared hit=817
+              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=92.455..92.466 rows=12 loops=1)
+              ->  Materialize  (cost=0.00..2714.78 rows=79557 width=12) (actual time=0.003..4.610 rows=79637 loops=12)
+                    Buffers: shared hit=817
+                    ->  Seq Scan on bookings b  (cost=0.00..2317.00 rows=79557 width=12) (actual time=0.027..12.217 rows=79637 loops=1)
+                          Filter: (status = ANY ('{pending,confirmed,checked_in,checked_out}'::text[]))
+                          Rows Removed by Filter: 20363
+                          Buffers: shared hit=817
+Planning Time: 0.109 ms
+JIT:
+  Functions: 18
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.892 ms (Deform 0.428 ms), Inlining 10.867 ms, Optimization 50.296 ms, Emission 31.314 ms, Total 93.369 ms
+Execution Time: 269.724 ms
+
+
+--- Run 3 ---
+GroupAggregate  (cost=2915708.26..2982008.26 rows=200 width=48) (actual time=244.771..247.487 rows=12 loops=1)
+  Group Key: m.month
+  Buffers: shared hit=817
+  ->  Sort  (cost=2915708.26..2937807.42 rows=8839667 width=12) (actual time=244.456..245.560 rows=32192 loops=1)
+        Sort Key: m.month, b.id
+        Sort Method: quicksort  Memory: 1775kB
+        Buffers: shared hit=817
+        ->  Nested Loop  (cost=0.01..1593665.90 rows=8839667 width=12) (actual time=85.932..240.934 rows=32192 loops=1)
+              Join Filter: ((b.check_out_date > m.month) AND (b.check_in_date < (m.month + '1 mon'::interval)))
+              Rows Removed by Join Filter: 923452
+              Buffers: shared hit=817
+              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=85.882..85.890 rows=12 loops=1)
+              ->  Materialize  (cost=0.00..2714.78 rows=79557 width=12) (actual time=0.002..4.249 rows=79637 loops=12)
+                    Buffers: shared hit=817
+                    ->  Seq Scan on bookings b  (cost=0.00..2317.00 rows=79557 width=12) (actual time=0.024..11.132 rows=79637 loops=1)
+                          Filter: (status = ANY ('{pending,confirmed,checked_in,checked_out}'::text[]))
+                          Rows Removed by Filter: 20363
+                          Buffers: shared hit=817
+Planning Time: 0.095 ms
+JIT:
+  Functions: 18
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.674 ms (Deform 0.246 ms), Inlining 10.923 ms, Optimization 45.916 ms, Emission 29.054 ms, Total 86.567 ms
+Execution Time: 248.858 ms
+
+
+--- Run 4 ---
+GroupAggregate  (cost=2915708.26..2982008.26 rows=200 width=48) (actual time=243.448..247.395 rows=12 loops=1)
+  Group Key: m.month
+  Buffers: shared hit=817
+  ->  Sort  (cost=2915708.26..2937807.42 rows=8839667 width=12) (actual time=243.152..244.527 rows=32192 loops=1)
+        Sort Key: m.month, b.id
+        Sort Method: quicksort  Memory: 1775kB
+        Buffers: shared hit=817
+        ->  Nested Loop  (cost=0.01..1593665.90 rows=8839667 width=12) (actual time=80.570..239.310 rows=32192 loops=1)
+              Join Filter: ((b.check_out_date > m.month) AND (b.check_in_date < (m.month + '1 mon'::interval)))
+              Rows Removed by Join Filter: 923452
+              Buffers: shared hit=817
+              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=80.522..80.533 rows=12 loops=1)
+              ->  Materialize  (cost=0.00..2714.78 rows=79557 width=12) (actual time=0.003..4.295 rows=79637 loops=12)
+                    Buffers: shared hit=817
+                    ->  Seq Scan on bookings b  (cost=0.00..2317.00 rows=79557 width=12) (actual time=0.024..10.716 rows=79637 loops=1)
+                          Filter: (status = ANY ('{pending,confirmed,checked_in,checked_out}'::text[]))
+                          Rows Removed by Filter: 20363
+                          Buffers: shared hit=817
+Planning Time: 0.112 ms
+JIT:
+  Functions: 18
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.684 ms (Deform 0.272 ms), Inlining 10.635 ms, Optimization 43.308 ms, Emission 26.589 ms, Total 81.216 ms
+Execution Time: 249.134 ms
+
+
+--- Run 5 ---
+GroupAggregate  (cost=2915708.26..2982008.26 rows=200 width=48) (actual time=274.829..277.697 rows=12 loops=1)
+  Group Key: m.month
+  Buffers: shared hit=817
+  ->  Sort  (cost=2915708.26..2937807.42 rows=8839667 width=12) (actual time=274.514..275.670 rows=32192 loops=1)
+        Sort Key: m.month, b.id
+        Sort Method: quicksort  Memory: 1775kB
+        Buffers: shared hit=817
+        ->  Nested Loop  (cost=0.01..1593665.90 rows=8839667 width=12) (actual time=99.448..267.459 rows=32192 loops=1)
+              Join Filter: ((b.check_out_date > m.month) AND (b.check_in_date < (m.month + '1 mon'::interval)))
+              Rows Removed by Join Filter: 923452
+              Buffers: shared hit=817
+              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=99.398..99.407 rows=12 loops=1)
+              ->  Materialize  (cost=0.00..2714.78 rows=79557 width=12) (actual time=0.003..4.552 rows=79637 loops=12)
+                    Buffers: shared hit=817
+                    ->  Seq Scan on bookings b  (cost=0.00..2317.00 rows=79557 width=12) (actual time=0.025..11.600 rows=79637 loops=1)
+                          Filter: (status = ANY ('{pending,confirmed,checked_in,checked_out}'::text[]))
+                          Rows Removed by Filter: 20363
+                          Buffers: shared hit=817
+Planning Time: 0.159 ms
+JIT:
+  Functions: 18
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.907 ms (Deform 0.300 ms), Inlining 19.418 ms, Optimization 51.228 ms, Emission 28.764 ms, Total 100.316 ms
+Execution Time: 279.228 ms
+
+
+--- Run 6 ---
+GroupAggregate  (cost=2915708.26..2982008.26 rows=200 width=48) (actual time=235.971..238.535 rows=12 loops=1)
+  Group Key: m.month
+  Buffers: shared hit=817
+  ->  Sort  (cost=2915708.26..2937807.42 rows=8839667 width=12) (actual time=235.683..236.699 rows=32192 loops=1)
+        Sort Key: m.month, b.id
+        Sort Method: quicksort  Memory: 1775kB
+        Buffers: shared hit=817
+        ->  Nested Loop  (cost=0.01..1593665.90 rows=8839667 width=12) (actual time=82.618..232.135 rows=32192 loops=1)
+              Join Filter: ((b.check_out_date > m.month) AND (b.check_in_date < (m.month + '1 mon'::interval)))
+              Rows Removed by Join Filter: 923452
+              Buffers: shared hit=817
+              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=82.567..82.572 rows=12 loops=1)
+              ->  Materialize  (cost=0.00..2714.78 rows=79557 width=12) (actual time=0.003..4.166 rows=79637 loops=12)
+                    Buffers: shared hit=817
+                    ->  Seq Scan on bookings b  (cost=0.00..2317.00 rows=79557 width=12) (actual time=0.025..11.028 rows=79637 loops=1)
+                          Filter: (status = ANY ('{pending,confirmed,checked_in,checked_out}'::text[]))
+                          Rows Removed by Filter: 20363
+                          Buffers: shared hit=817
+Planning Time: 0.182 ms
+JIT:
+  Functions: 18
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.629 ms (Deform 0.238 ms), Inlining 10.366 ms, Optimization 44.285 ms, Emission 27.925 ms, Total 83.205 ms
+Execution Time: 239.841 ms
+
+
+--- Run 7 ---
+GroupAggregate  (cost=2915708.26..2982008.26 rows=200 width=48) (actual time=230.255..232.816 rows=12 loops=1)
+  Group Key: m.month
+  Buffers: shared hit=817
+  ->  Sort  (cost=2915708.26..2937807.42 rows=8839667 width=12) (actual time=229.969..230.966 rows=32192 loops=1)
+        Sort Key: m.month, b.id
+        Sort Method: quicksort  Memory: 1775kB
+        Buffers: shared hit=817
+        ->  Nested Loop  (cost=0.01..1593665.90 rows=8839667 width=12) (actual time=77.392..226.461 rows=32192 loops=1)
+              Join Filter: ((b.check_out_date > m.month) AND (b.check_in_date < (m.month + '1 mon'::interval)))
+              Rows Removed by Join Filter: 923452
+              Buffers: shared hit=817
+              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=77.332..77.337 rows=12 loops=1)
+              ->  Materialize  (cost=0.00..2714.78 rows=79557 width=12) (actual time=0.003..4.191 rows=79637 loops=12)
+                    Buffers: shared hit=817
+                    ->  Seq Scan on bookings b  (cost=0.00..2317.00 rows=79557 width=12) (actual time=0.036..11.381 rows=79637 loops=1)
+                          Filter: (status = ANY ('{pending,confirmed,checked_in,checked_out}'::text[]))
+                          Rows Removed by Filter: 20363
+                          Buffers: shared hit=817
+Planning Time: 0.131 ms
+JIT:
+  Functions: 18
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.556 ms (Deform 0.215 ms), Inlining 10.263 ms, Optimization 41.385 ms, Emission 25.693 ms, Total 77.896 ms
+Execution Time: 234.081 ms

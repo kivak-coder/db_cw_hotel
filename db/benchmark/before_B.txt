@@ -1,40 +1,305 @@
-Sort  (cost=5154.48..5156.23 rows=700 width=72) (actual time=88.475..88.480 rows=5 loops=1)
+PostgreSQL: 17.12 (Debian 17.12-1.pgdg12+1)
+shared_buffers: 128MB
+Baseline maintenance: VACUUM (ANALYZE)
+Warm-up runs: 2
+Measured runs: 7
+
+--- Run 1 ---
+Sort  (cost=5100.54..5100.55 rows=5 width=48) (actual time=51.996..52.001 rows=5 loops=1)
   Sort Key: (sum(br.price_at_booking)) DESC
   Sort Method: quicksort  Memory: 25kB
   Buffers: shared hit=1360
-  ->  HashAggregate  (cost=5112.65..5121.40 rows=700 width=72) (actual time=88.460..88.469 rows=5 loops=1)
+  ->  HashAggregate  (cost=5100.42..5100.48 rows=5 width=48) (actual time=51.985..51.991 rows=5 loops=1)
         Group Key: rt.name
-        Batches: 1  Memory Usage: 49kB
+        Batches: 1  Memory Usage: 24kB
         Buffers: shared hit=1360
-        ->  Hash Join  (cost=3025.36..4946.09 rows=22207 width=37) (actual time=25.277..78.707 rows=21996 loops=1)
+        ->  Hash Join  (cost=2966.78..4937.50 rows=21723 width=13) (actual time=10.886..45.339 rows=21700 loops=1)
               Hash Cond: (r.room_type_id = rt.id)
               Buffers: shared hit=1360
-              ->  Hash Join  (cost=2999.61..4861.70 rows=22207 width=9) (actual time=25.228..72.636 rows=21996 loops=1)
+              ->  Hash Join  (cost=2965.66..4831.02 rows=21723 width=9) (actual time=10.873..40.599 rows=21700 loops=1)
                     Hash Cond: (br.room_id = r.id)
                     Buffers: shared hit=1359
-                    ->  Hash Join  (cost=2969.59..4773.10 rows=22207 width=9) (actual time=25.185..65.965 rows=21996 loops=1)
+                    ->  Hash Join  (cost=2963.54..4767.05 rows=21723 width=9) (actual time=10.859..35.715 rows=21700 loops=1)
                           Hash Cond: (br.booking_id = b.id)
                           Buffers: shared hit=1358
-                          ->  Seq Scan on booking_rooms br  (cost=0.00..1541.00 rows=100000 width=13) (actual time=0.003..10.419 rows=100000 loops=1)
+                          ->  Seq Scan on booking_rooms br  (cost=0.00..1541.00 rows=100000 width=13) (actual time=0.002..6.659 rows=100000 loops=1)
                                 Buffers: shared hit=541
-                          ->  Hash  (cost=2692.00..2692.00 rows=22207 width=4) (actual time=25.109..25.110 rows=21996 loops=1)
-                                Buckets: 32768  Batches: 1  Memory Usage: 1030kB
+                          ->  Hash  (cost=2692.00..2692.00 rows=21723 width=4) (actual time=10.840..10.841 rows=21700 loops=1)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1019kB
                                 Buffers: shared hit=817
-                                ->  Seq Scan on bookings b  (cost=0.00..2692.00 rows=22207 width=4) (actual time=0.008..19.938 rows=21996 loops=1)
+                                ->  Seq Scan on bookings b  (cost=0.00..2692.00 rows=21723 width=4) (actual time=0.004..8.863 rows=21700 loops=1)
                                       Filter: ((check_in_date >= '2025-01-01'::date) AND (check_in_date < '2026-01-01'::date) AND (status = ANY ('{confirmed,checked_in,checked_out}'::text[])))
-                                      Rows Removed by Filter: 78004
+                                      Rows Removed by Filter: 78300
                                       Buffers: shared hit=817
-                    ->  Hash  (cost=18.90..18.90 rows=890 width=8) (actual time=0.036..0.037 rows=50 loops=1)
+                    ->  Hash  (cost=1.50..1.50 rows=50 width=8) (actual time=0.010..0.010 rows=50 loops=1)
                           Buckets: 1024  Batches: 1  Memory Usage: 10kB
                           Buffers: shared hit=1
-                          ->  Seq Scan on rooms r  (cost=0.00..18.90 rows=890 width=8) (actual time=0.023..0.028 rows=50 loops=1)
+                          ->  Seq Scan on rooms r  (cost=0.00..1.50 rows=50 width=8) (actual time=0.002..0.005 rows=50 loops=1)
                                 Buffers: shared hit=1
-              ->  Hash  (cost=17.00..17.00 rows=700 width=36) (actual time=0.042..0.042 rows=5 loops=1)
+              ->  Hash  (cost=1.05..1.05 rows=5 width=12) (actual time=0.009..0.009 rows=5 loops=1)
                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
                     Buffers: shared hit=1
-                    ->  Seq Scan on room_types rt  (cost=0.00..17.00 rows=700 width=36) (actual time=0.036..0.037 rows=5 loops=1)
+                    ->  Seq Scan on room_types rt  (cost=0.00..1.05 rows=5 width=12) (actual time=0.006..0.007 rows=5 loops=1)
                           Buffers: shared hit=1
 Planning:
-  Buffers: shared hit=12
-Planning Time: 0.664 ms
-Execution Time: 88.545 ms
+  Buffers: shared hit=20
+Planning Time: 0.302 ms
+Execution Time: 52.070 ms
+
+
+--- Run 2 ---
+Sort  (cost=5100.54..5100.55 rows=5 width=48) (actual time=38.591..38.596 rows=5 loops=1)
+  Sort Key: (sum(br.price_at_booking)) DESC
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=1360
+  ->  HashAggregate  (cost=5100.42..5100.48 rows=5 width=48) (actual time=38.580..38.586 rows=5 loops=1)
+        Group Key: rt.name
+        Batches: 1  Memory Usage: 24kB
+        Buffers: shared hit=1360
+        ->  Hash Join  (cost=2966.78..4937.50 rows=21723 width=13) (actual time=12.426..34.284 rows=21700 loops=1)
+              Hash Cond: (r.room_type_id = rt.id)
+              Buffers: shared hit=1360
+              ->  Hash Join  (cost=2965.66..4831.02 rows=21723 width=9) (actual time=12.413..31.512 rows=21700 loops=1)
+                    Hash Cond: (br.room_id = r.id)
+                    Buffers: shared hit=1359
+                    ->  Hash Join  (cost=2963.54..4767.05 rows=21723 width=9) (actual time=12.397..28.560 rows=21700 loops=1)
+                          Hash Cond: (br.booking_id = b.id)
+                          Buffers: shared hit=1358
+                          ->  Seq Scan on booking_rooms br  (cost=0.00..1541.00 rows=100000 width=13) (actual time=0.002..4.481 rows=100000 loops=1)
+                                Buffers: shared hit=541
+                          ->  Hash  (cost=2692.00..2692.00 rows=21723 width=4) (actual time=12.377..12.378 rows=21700 loops=1)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1019kB
+                                Buffers: shared hit=817
+                                ->  Seq Scan on bookings b  (cost=0.00..2692.00 rows=21723 width=4) (actual time=0.020..10.171 rows=21700 loops=1)
+                                      Filter: ((check_in_date >= '2025-01-01'::date) AND (check_in_date < '2026-01-01'::date) AND (status = ANY ('{confirmed,checked_in,checked_out}'::text[])))
+                                      Rows Removed by Filter: 78300
+                                      Buffers: shared hit=817
+                    ->  Hash  (cost=1.50..1.50 rows=50 width=8) (actual time=0.012..0.013 rows=50 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on rooms r  (cost=0.00..1.50 rows=50 width=8) (actual time=0.002..0.006 rows=50 loops=1)
+                                Buffers: shared hit=1
+              ->  Hash  (cost=1.05..1.05 rows=5 width=12) (actual time=0.009..0.009 rows=5 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on room_types rt  (cost=0.00..1.05 rows=5 width=12) (actual time=0.006..0.007 rows=5 loops=1)
+                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.287 ms
+Execution Time: 38.639 ms
+
+
+--- Run 3 ---
+Sort  (cost=5100.54..5100.55 rows=5 width=48) (actual time=40.309..40.315 rows=5 loops=1)
+  Sort Key: (sum(br.price_at_booking)) DESC
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=1360
+  ->  HashAggregate  (cost=5100.42..5100.48 rows=5 width=48) (actual time=40.298..40.305 rows=5 loops=1)
+        Group Key: rt.name
+        Batches: 1  Memory Usage: 24kB
+        Buffers: shared hit=1360
+        ->  Hash Join  (cost=2966.78..4937.50 rows=21723 width=13) (actual time=10.537..35.583 rows=21700 loops=1)
+              Hash Cond: (r.room_type_id = rt.id)
+              Buffers: shared hit=1360
+              ->  Hash Join  (cost=2965.66..4831.02 rows=21723 width=9) (actual time=10.524..32.378 rows=21700 loops=1)
+                    Hash Cond: (br.room_id = r.id)
+                    Buffers: shared hit=1359
+                    ->  Hash Join  (cost=2963.54..4767.05 rows=21723 width=9) (actual time=10.506..29.002 rows=21700 loops=1)
+                          Hash Cond: (br.booking_id = b.id)
+                          Buffers: shared hit=1358
+                          ->  Seq Scan on booking_rooms br  (cost=0.00..1541.00 rows=100000 width=13) (actual time=0.002..5.266 rows=100000 loops=1)
+                                Buffers: shared hit=541
+                          ->  Hash  (cost=2692.00..2692.00 rows=21723 width=4) (actual time=10.490..10.492 rows=21700 loops=1)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1019kB
+                                Buffers: shared hit=817
+                                ->  Seq Scan on bookings b  (cost=0.00..2692.00 rows=21723 width=4) (actual time=0.005..8.645 rows=21700 loops=1)
+                                      Filter: ((check_in_date >= '2025-01-01'::date) AND (check_in_date < '2026-01-01'::date) AND (status = ANY ('{confirmed,checked_in,checked_out}'::text[])))
+                                      Rows Removed by Filter: 78300
+                                      Buffers: shared hit=817
+                    ->  Hash  (cost=1.50..1.50 rows=50 width=8) (actual time=0.015..0.016 rows=50 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on rooms r  (cost=0.00..1.50 rows=50 width=8) (actual time=0.002..0.008 rows=50 loops=1)
+                                Buffers: shared hit=1
+              ->  Hash  (cost=1.05..1.05 rows=5 width=12) (actual time=0.009..0.009 rows=5 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on room_types rt  (cost=0.00..1.05 rows=5 width=12) (actual time=0.005..0.006 rows=5 loops=1)
+                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.331 ms
+Execution Time: 40.357 ms
+
+
+--- Run 4 ---
+Sort  (cost=5100.54..5100.55 rows=5 width=48) (actual time=38.759..38.764 rows=5 loops=1)
+  Sort Key: (sum(br.price_at_booking)) DESC
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=1360
+  ->  HashAggregate  (cost=5100.42..5100.48 rows=5 width=48) (actual time=38.749..38.755 rows=5 loops=1)
+        Group Key: rt.name
+        Batches: 1  Memory Usage: 24kB
+        Buffers: shared hit=1360
+        ->  Hash Join  (cost=2966.78..4937.50 rows=21723 width=13) (actual time=10.933..34.358 rows=21700 loops=1)
+              Hash Cond: (r.room_type_id = rt.id)
+              Buffers: shared hit=1360
+              ->  Hash Join  (cost=2965.66..4831.02 rows=21723 width=9) (actual time=10.920..31.371 rows=21700 loops=1)
+                    Hash Cond: (br.room_id = r.id)
+                    Buffers: shared hit=1359
+                    ->  Hash Join  (cost=2963.54..4767.05 rows=21723 width=9) (actual time=10.901..28.194 rows=21700 loops=1)
+                          Hash Cond: (br.booking_id = b.id)
+                          Buffers: shared hit=1358
+                          ->  Seq Scan on booking_rooms br  (cost=0.00..1541.00 rows=100000 width=13) (actual time=0.002..4.737 rows=100000 loops=1)
+                                Buffers: shared hit=541
+                          ->  Hash  (cost=2692.00..2692.00 rows=21723 width=4) (actual time=10.883..10.884 rows=21700 loops=1)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1019kB
+                                Buffers: shared hit=817
+                                ->  Seq Scan on bookings b  (cost=0.00..2692.00 rows=21723 width=4) (actual time=0.005..8.837 rows=21700 loops=1)
+                                      Filter: ((check_in_date >= '2025-01-01'::date) AND (check_in_date < '2026-01-01'::date) AND (status = ANY ('{confirmed,checked_in,checked_out}'::text[])))
+                                      Rows Removed by Filter: 78300
+                                      Buffers: shared hit=817
+                    ->  Hash  (cost=1.50..1.50 rows=50 width=8) (actual time=0.015..0.016 rows=50 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on rooms r  (cost=0.00..1.50 rows=50 width=8) (actual time=0.002..0.008 rows=50 loops=1)
+                                Buffers: shared hit=1
+              ->  Hash  (cost=1.05..1.05 rows=5 width=12) (actual time=0.009..0.009 rows=5 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on room_types rt  (cost=0.00..1.05 rows=5 width=12) (actual time=0.006..0.007 rows=5 loops=1)
+                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.377 ms
+Execution Time: 38.808 ms
+
+
+--- Run 5 ---
+Sort  (cost=5100.54..5100.55 rows=5 width=48) (actual time=37.884..37.888 rows=5 loops=1)
+  Sort Key: (sum(br.price_at_booking)) DESC
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=1360
+  ->  HashAggregate  (cost=5100.42..5100.48 rows=5 width=48) (actual time=37.875..37.880 rows=5 loops=1)
+        Group Key: rt.name
+        Batches: 1  Memory Usage: 24kB
+        Buffers: shared hit=1360
+        ->  Hash Join  (cost=2966.78..4937.50 rows=21723 width=13) (actual time=10.928..33.633 rows=21700 loops=1)
+              Hash Cond: (r.room_type_id = rt.id)
+              Buffers: shared hit=1360
+              ->  Hash Join  (cost=2965.66..4831.02 rows=21723 width=9) (actual time=10.916..30.775 rows=21700 loops=1)
+                    Hash Cond: (br.room_id = r.id)
+                    Buffers: shared hit=1359
+                    ->  Hash Join  (cost=2963.54..4767.05 rows=21723 width=9) (actual time=10.899..27.704 rows=21700 loops=1)
+                          Hash Cond: (br.booking_id = b.id)
+                          Buffers: shared hit=1358
+                          ->  Seq Scan on booking_rooms br  (cost=0.00..1541.00 rows=100000 width=13) (actual time=0.002..4.691 rows=100000 loops=1)
+                                Buffers: shared hit=541
+                          ->  Hash  (cost=2692.00..2692.00 rows=21723 width=4) (actual time=10.884..10.884 rows=21700 loops=1)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1019kB
+                                Buffers: shared hit=817
+                                ->  Seq Scan on bookings b  (cost=0.00..2692.00 rows=21723 width=4) (actual time=0.004..8.870 rows=21700 loops=1)
+                                      Filter: ((check_in_date >= '2025-01-01'::date) AND (check_in_date < '2026-01-01'::date) AND (status = ANY ('{confirmed,checked_in,checked_out}'::text[])))
+                                      Rows Removed by Filter: 78300
+                                      Buffers: shared hit=817
+                    ->  Hash  (cost=1.50..1.50 rows=50 width=8) (actual time=0.013..0.014 rows=50 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on rooms r  (cost=0.00..1.50 rows=50 width=8) (actual time=0.002..0.007 rows=50 loops=1)
+                                Buffers: shared hit=1
+              ->  Hash  (cost=1.05..1.05 rows=5 width=12) (actual time=0.008..0.009 rows=5 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on room_types rt  (cost=0.00..1.05 rows=5 width=12) (actual time=0.005..0.006 rows=5 loops=1)
+                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.352 ms
+Execution Time: 37.931 ms
+
+
+--- Run 6 ---
+Sort  (cost=5100.54..5100.55 rows=5 width=48) (actual time=39.530..39.535 rows=5 loops=1)
+  Sort Key: (sum(br.price_at_booking)) DESC
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=1360
+  ->  HashAggregate  (cost=5100.42..5100.48 rows=5 width=48) (actual time=39.520..39.526 rows=5 loops=1)
+        Group Key: rt.name
+        Batches: 1  Memory Usage: 24kB
+        Buffers: shared hit=1360
+        ->  Hash Join  (cost=2966.78..4937.50 rows=21723 width=13) (actual time=11.596..35.292 rows=21700 loops=1)
+              Hash Cond: (r.room_type_id = rt.id)
+              Buffers: shared hit=1360
+              ->  Hash Join  (cost=2965.66..4831.02 rows=21723 width=9) (actual time=11.582..32.295 rows=21700 loops=1)
+                    Hash Cond: (br.room_id = r.id)
+                    Buffers: shared hit=1359
+                    ->  Hash Join  (cost=2963.54..4767.05 rows=21723 width=9) (actual time=11.556..29.190 rows=21700 loops=1)
+                          Hash Cond: (br.booking_id = b.id)
+                          Buffers: shared hit=1358
+                          ->  Seq Scan on booking_rooms br  (cost=0.00..1541.00 rows=100000 width=13) (actual time=0.003..4.623 rows=100000 loops=1)
+                                Buffers: shared hit=541
+                          ->  Hash  (cost=2692.00..2692.00 rows=21723 width=4) (actual time=11.537..11.537 rows=21700 loops=1)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1019kB
+                                Buffers: shared hit=817
+                                ->  Seq Scan on bookings b  (cost=0.00..2692.00 rows=21723 width=4) (actual time=0.005..9.427 rows=21700 loops=1)
+                                      Filter: ((check_in_date >= '2025-01-01'::date) AND (check_in_date < '2026-01-01'::date) AND (status = ANY ('{confirmed,checked_in,checked_out}'::text[])))
+                                      Rows Removed by Filter: 78300
+                                      Buffers: shared hit=817
+                    ->  Hash  (cost=1.50..1.50 rows=50 width=8) (actual time=0.023..0.023 rows=50 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on rooms r  (cost=0.00..1.50 rows=50 width=8) (actual time=0.003..0.011 rows=50 loops=1)
+                                Buffers: shared hit=1
+              ->  Hash  (cost=1.05..1.05 rows=5 width=12) (actual time=0.010..0.010 rows=5 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on room_types rt  (cost=0.00..1.05 rows=5 width=12) (actual time=0.006..0.007 rows=5 loops=1)
+                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.435 ms
+Execution Time: 39.586 ms
+
+
+--- Run 7 ---
+Sort  (cost=5100.54..5100.55 rows=5 width=48) (actual time=43.074..43.080 rows=5 loops=1)
+  Sort Key: (sum(br.price_at_booking)) DESC
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=1360
+  ->  HashAggregate  (cost=5100.42..5100.48 rows=5 width=48) (actual time=43.063..43.070 rows=5 loops=1)
+        Group Key: rt.name
+        Batches: 1  Memory Usage: 24kB
+        Buffers: shared hit=1360
+        ->  Hash Join  (cost=2966.78..4937.50 rows=21723 width=13) (actual time=13.573..38.462 rows=21700 loops=1)
+              Hash Cond: (r.room_type_id = rt.id)
+              Buffers: shared hit=1360
+              ->  Hash Join  (cost=2965.66..4831.02 rows=21723 width=9) (actual time=13.556..35.267 rows=21700 loops=1)
+                    Hash Cond: (br.room_id = r.id)
+                    Buffers: shared hit=1359
+                    ->  Hash Join  (cost=2963.54..4767.05 rows=21723 width=9) (actual time=13.486..31.881 rows=21700 loops=1)
+                          Hash Cond: (br.booking_id = b.id)
+                          Buffers: shared hit=1358
+                          ->  Seq Scan on booking_rooms br  (cost=0.00..1541.00 rows=100000 width=13) (actual time=0.003..4.988 rows=100000 loops=1)
+                                Buffers: shared hit=541
+                          ->  Hash  (cost=2692.00..2692.00 rows=21723 width=4) (actual time=13.464..13.465 rows=21700 loops=1)
+                                Buckets: 32768  Batches: 1  Memory Usage: 1019kB
+                                Buffers: shared hit=817
+                                ->  Seq Scan on bookings b  (cost=0.00..2692.00 rows=21723 width=4) (actual time=0.006..10.929 rows=21700 loops=1)
+                                      Filter: ((check_in_date >= '2025-01-01'::date) AND (check_in_date < '2026-01-01'::date) AND (status = ANY ('{confirmed,checked_in,checked_out}'::text[])))
+                                      Rows Removed by Filter: 78300
+                                      Buffers: shared hit=817
+                    ->  Hash  (cost=1.50..1.50 rows=50 width=8) (actual time=0.066..0.066 rows=50 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on rooms r  (cost=0.00..1.50 rows=50 width=8) (actual time=0.040..0.051 rows=50 loops=1)
+                                Buffers: shared hit=1
+              ->  Hash  (cost=1.05..1.05 rows=5 width=12) (actual time=0.012..0.012 rows=5 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                    Buffers: shared hit=1
+                    ->  Seq Scan on room_types rt  (cost=0.00..1.05 rows=5 width=12) (actual time=0.006..0.008 rows=5 loops=1)
+                          Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.529 ms
+Execution Time: 43.138 ms

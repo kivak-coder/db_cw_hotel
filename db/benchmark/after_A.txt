@@ -1,19 +1,158 @@
-GroupAggregate  (cost=1934002.19..2000898.85 rows=200 width=48) (actual time=187.752..193.638 rows=12 loops=1)
+PostgreSQL: 17.12 (Debian 17.12-1.pgdg12+1)
+shared_buffers: 128MB
+Baseline maintenance: VACUUM (ANALYZE)
+Warm-up runs: 2
+Measured runs: 7
+
+--- Run 1 ---
+GroupAggregate  (cost=1924772.96..1991277.96 rows=200 width=48) (actual time=109.553..112.893 rows=12 loops=1)
   Group Key: m.month
-  Buffers: shared hit=33814
-  ->  Sort  (cost=1934002.19..1956300.24 rows=8919222 width=12) (actual time=187.058..189.926 rows=32664 loops=1)
+  Buffers: shared hit=33363
+  ->  Sort  (cost=1924772.96..1946940.46 rows=8867000 width=12) (actual time=109.212..110.686 rows=32192 loops=1)
         Sort Key: m.month, b.id
-        Sort Method: quicksort  Memory: 1789kB
-        Buffers: shared hit=33814
-        ->  Nested Loop  (cost=0.43..599488.51 rows=8919222 width=12) (actual time=136.501..171.850 rows=32664 loops=1)
-              Buffers: shared hit=33814
-              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=135.479..135.486 rows=12 loops=1)
-              ->  Index Scan using idx_bench_bookings_dates_status on bookings b  (cost=0.42..510.29 rows=8919 width=12) (actual time=0.809..2.681 rows=2722 loops=12)
+        Sort Method: quicksort  Memory: 1775kB
+        Buffers: shared hit=33363
+        ->  Nested Loop  (cost=0.43..598448.51 rows=8867000 width=12) (actual time=80.387..99.273 rows=32192 loops=1)
+              Buffers: shared hit=33363
+              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=79.835..79.838 rows=12 loops=1)
+              ->  Index Scan using idx_bench_bookings_dates_status on bookings b  (cost=0.42..509.77 rows=8867 width=12) (actual time=0.472..1.406 rows=2683 loops=12)
                     Index Cond: ((check_in_date < (m.month + '1 mon'::interval)) AND (check_out_date > m.month) AND (status = ANY ('{pending,confirmed,checked_in,checked_out}'::text[])))
-                    Buffers: shared hit=33814
-Planning Time: 0.317 ms
+                    Buffers: shared hit=33363
+Planning Time: 0.212 ms
 JIT:
   Functions: 15
   Options: Inlining true, Optimization true, Expressions true, Deforming true
-  Timing: Generation 0.869 ms (Deform 0.246 ms), Inlining 21.337 ms, Optimization 70.275 ms, Emission 43.858 ms, Total 136.338 ms
-Execution Time: 194.684 ms
+  Timing: Generation 0.546 ms (Deform 0.143 ms), Inlining 11.138 ms, Optimization 41.226 ms, Emission 27.466 ms, Total 80.377 ms
+Execution Time: 113.514 ms
+
+
+--- Run 2 ---
+GroupAggregate  (cost=1924772.96..1991277.96 rows=200 width=48) (actual time=111.263..114.327 rows=12 loops=1)
+  Group Key: m.month
+  Buffers: shared hit=33363
+  ->  Sort  (cost=1924772.96..1946940.46 rows=8867000 width=12) (actual time=110.931..112.236 rows=32192 loops=1)
+        Sort Key: m.month, b.id
+        Sort Method: quicksort  Memory: 1775kB
+        Buffers: shared hit=33363
+        ->  Nested Loop  (cost=0.43..598448.51 rows=8867000 width=12) (actual time=83.068..101.669 rows=32192 loops=1)
+              Buffers: shared hit=33363
+              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=82.667..82.670 rows=12 loops=1)
+              ->  Index Scan using idx_bench_bookings_dates_status on bookings b  (cost=0.42..509.77 rows=8867 width=12) (actual time=0.434..1.367 rows=2683 loops=12)
+                    Index Cond: ((check_in_date < (m.month + '1 mon'::interval)) AND (check_out_date > m.month) AND (status = ANY ('{pending,confirmed,checked_in,checked_out}'::text[])))
+                    Buffers: shared hit=33363
+Planning Time: 0.190 ms
+JIT:
+  Functions: 15
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.716 ms (Deform 0.198 ms), Inlining 12.441 ms, Optimization 42.420 ms, Emission 27.808 ms, Total 83.385 ms
+Execution Time: 115.123 ms
+
+
+--- Run 3 ---
+GroupAggregate  (cost=1924772.96..1991277.96 rows=200 width=48) (actual time=102.337..105.411 rows=12 loops=1)
+  Group Key: m.month
+  Buffers: shared hit=33363
+  ->  Sort  (cost=1924772.96..1946940.46 rows=8867000 width=12) (actual time=101.979..103.412 rows=32192 loops=1)
+        Sort Key: m.month, b.id
+        Sort Method: quicksort  Memory: 1775kB
+        Buffers: shared hit=33363
+        ->  Nested Loop  (cost=0.43..598448.51 rows=8867000 width=12) (actual time=75.384..93.259 rows=32192 loops=1)
+              Buffers: shared hit=33363
+              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=74.851..74.855 rows=12 loops=1)
+              ->  Index Scan using idx_bench_bookings_dates_status on bookings b  (cost=0.42..509.77 rows=8867 width=12) (actual time=0.441..1.342 rows=2683 loops=12)
+                    Index Cond: ((check_in_date < (m.month + '1 mon'::interval)) AND (check_out_date > m.month) AND (status = ANY ('{pending,confirmed,checked_in,checked_out}'::text[])))
+                    Buffers: shared hit=33363
+Planning Time: 0.150 ms
+JIT:
+  Functions: 15
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.547 ms (Deform 0.179 ms), Inlining 10.718 ms, Optimization 38.630 ms, Emission 25.515 ms, Total 75.410 ms
+Execution Time: 106.032 ms
+
+
+--- Run 4 ---
+GroupAggregate  (cost=1924772.96..1991277.96 rows=200 width=48) (actual time=100.110..103.152 rows=12 loops=1)
+  Group Key: m.month
+  Buffers: shared hit=33363
+  ->  Sort  (cost=1924772.96..1946940.46 rows=8867000 width=12) (actual time=99.797..101.109 rows=32192 loops=1)
+        Sort Key: m.month, b.id
+        Sort Method: quicksort  Memory: 1775kB
+        Buffers: shared hit=33363
+        ->  Nested Loop  (cost=0.43..598448.51 rows=8867000 width=12) (actual time=73.992..91.131 rows=32192 loops=1)
+              Buffers: shared hit=33363
+              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=73.641..73.644 rows=12 loops=1)
+              ->  Index Scan using idx_bench_bookings_dates_status on bookings b  (cost=0.42..509.77 rows=8867 width=12) (actual time=0.398..1.273 rows=2683 loops=12)
+                    Index Cond: ((check_in_date < (m.month + '1 mon'::interval)) AND (check_out_date > m.month) AND (status = ANY ('{pending,confirmed,checked_in,checked_out}'::text[])))
+                    Buffers: shared hit=33363
+Planning Time: 0.150 ms
+JIT:
+  Functions: 15
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.643 ms (Deform 0.156 ms), Inlining 11.026 ms, Optimization 36.927 ms, Emission 25.704 ms, Total 74.300 ms
+Execution Time: 103.868 ms
+
+
+--- Run 5 ---
+GroupAggregate  (cost=1924772.96..1991277.96 rows=200 width=48) (actual time=127.838..133.571 rows=12 loops=1)
+  Group Key: m.month
+  Buffers: shared hit=33363
+  ->  Sort  (cost=1924772.96..1946940.46 rows=8867000 width=12) (actual time=127.331..130.092 rows=32192 loops=1)
+        Sort Key: m.month, b.id
+        Sort Method: quicksort  Memory: 1775kB
+        Buffers: shared hit=33363
+        ->  Nested Loop  (cost=0.43..598448.51 rows=8867000 width=12) (actual time=69.782..104.020 rows=32192 loops=1)
+              Buffers: shared hit=33363
+              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=69.424..69.434 rows=12 loops=1)
+              ->  Index Scan using idx_bench_bookings_dates_status on bookings b  (cost=0.42..509.77 rows=8867 width=12) (actual time=0.897..2.568 rows=2683 loops=12)
+                    Index Cond: ((check_in_date < (m.month + '1 mon'::interval)) AND (check_out_date > m.month) AND (status = ANY ('{pending,confirmed,checked_in,checked_out}'::text[])))
+                    Buffers: shared hit=33363
+Planning Time: 0.158 ms
+JIT:
+  Functions: 15
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.561 ms (Deform 0.142 ms), Inlining 10.203 ms, Optimization 35.732 ms, Emission 23.500 ms, Total 69.997 ms
+Execution Time: 134.260 ms
+
+
+--- Run 6 ---
+GroupAggregate  (cost=1924772.96..1991277.96 rows=200 width=48) (actual time=125.075..129.342 rows=12 loops=1)
+  Group Key: m.month
+  Buffers: shared hit=33363
+  ->  Sort  (cost=1924772.96..1946940.46 rows=8867000 width=12) (actual time=124.645..126.519 rows=32192 loops=1)
+        Sort Key: m.month, b.id
+        Sort Method: quicksort  Memory: 1775kB
+        Buffers: shared hit=33363
+        ->  Nested Loop  (cost=0.43..598448.51 rows=8867000 width=12) (actual time=91.005..112.727 rows=32192 loops=1)
+              Buffers: shared hit=33363
+              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=90.581..90.585 rows=12 loops=1)
+              ->  Index Scan using idx_bench_bookings_dates_status on bookings b  (cost=0.42..509.77 rows=8867 width=12) (actual time=0.535..1.602 rows=2683 loops=12)
+                    Index Cond: ((check_in_date < (m.month + '1 mon'::interval)) AND (check_out_date > m.month) AND (status = ANY ('{pending,confirmed,checked_in,checked_out}'::text[])))
+                    Buffers: shared hit=33363
+Planning Time: 0.214 ms
+JIT:
+  Functions: 15
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.761 ms (Deform 0.217 ms), Inlining 21.613 ms, Optimization 39.951 ms, Emission 29.021 ms, Total 91.347 ms
+Execution Time: 130.199 ms
+
+
+--- Run 7 ---
+GroupAggregate  (cost=1924772.96..1991277.96 rows=200 width=48) (actual time=141.411..145.575 rows=12 loops=1)
+  Group Key: m.month
+  Buffers: shared hit=33363
+  ->  Sort  (cost=1924772.96..1946940.46 rows=8867000 width=12) (actual time=140.977..142.733 rows=32192 loops=1)
+        Sort Key: m.month, b.id
+        Sort Method: quicksort  Memory: 1775kB
+        Buffers: shared hit=33363
+        ->  Nested Loop  (cost=0.43..598448.51 rows=8867000 width=12) (actual time=104.473..128.464 rows=32192 loops=1)
+              Buffers: shared hit=33363
+              ->  Function Scan on generate_series m  (cost=0.01..10.01 rows=1000 width=8) (actual time=103.996..104.000 rows=12 loops=1)
+              ->  Index Scan using idx_bench_bookings_dates_status on bookings b  (cost=0.42..509.77 rows=8867 width=12) (actual time=0.578..1.766 rows=2683 loops=12)
+                    Index Cond: ((check_in_date < (m.month + '1 mon'::interval)) AND (check_out_date > m.month) AND (status = ANY ('{pending,confirmed,checked_in,checked_out}'::text[])))
+                    Buffers: shared hit=33363
+Planning Time: 0.181 ms
+JIT:
+  Functions: 15
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 0.705 ms (Deform 0.183 ms), Inlining 14.043 ms, Optimization 54.451 ms, Emission 35.508 ms, Total 104.708 ms
+Execution Time: 146.368 ms
