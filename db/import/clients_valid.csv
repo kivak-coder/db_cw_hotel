@@ -1,0 +1,4 @@
+email,first_name,last_name,phone,passport
+import-anna@example.org,Анна,Иванова,+79990001001,0123456789
+import-boris@example.org,Борис,Петров,+79990001002,
+import-elena@example.org,Елена,Смирнова,,

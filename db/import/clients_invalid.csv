@@ -1,0 +1,3 @@
+email,first_name,last_name,phone,passport
+import-olga@example.org,Ольга,Сидорова,+79990001003,0123456790
+invalid-email,Иван,Петров,123,1234
