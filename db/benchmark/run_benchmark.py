@@ -73,7 +73,6 @@ def main() -> None:
                 print(f"{stage}_{label}: прогрев и {MEASURED_RUNS} замеров...", flush=True)
                 results[f"{stage}_{label}.txt"] = measure(connection, query)
 
-    # Сохраняем результаты только после успешного завершения эксперимента.
     for filename, plans in results.items():
         report = header + "\n".join(
             f"\n--- Run {run} ---\n{plan}\n"

@@ -19,7 +19,6 @@ def parse_explain(text: str) -> dict:
         result["time_ms"] = median(times)
         result["measurements"] = len(times)
 
-        # Для плана выбираем замер с временем, ближайшим к медиане.
         run = min(range(len(times)), key=lambda i: abs(times[i] - result["time_ms"]))
         start = matches[run - 1].end() if run else 0
         text = text[start:matches[run].end()]
@@ -28,7 +27,6 @@ def parse_explain(text: str) -> dict:
     if joins:
         result["join_type"] = ", ".join(dict.fromkeys(joins))
 
-    # Сравниваем способ доступа именно к таблице bookings, общей для A, B и C.
     m = re.search(
         r"\b((?:Parallel )?(?:Seq Scan|Index Only Scan|Index Scan|Bitmap Heap Scan))"
         r"(?: using \S+)? on (?:benchmark\.)?bookings\b",

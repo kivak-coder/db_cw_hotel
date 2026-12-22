@@ -12,7 +12,7 @@ from .shemas import ClientWrite
 
 
 class ClientImportError(Exception):
-    """Ошибка, при которой весь пакет клиентов отклоняется."""
+    pass
 
 
 def read_clients(path: Path) -> list[tuple[int, ClientWrite]]:
@@ -87,8 +87,6 @@ def insert_clients(session: Session, clients: list[tuple[int, ClientWrite]]) -> 
     rows = [client.model_dump() for _, client in clients]
 
     with session.begin():
-        # PostgreSQL пропускает строки с конфликтом UNIQUE. По RETURNING
-        # определяем, какие клиенты не вставились, и откатываем весь пакет.
         inserted = set(session.execute(statement, rows).scalars())
         conflicts = [
             f"Строка {line}: конфликт уникальности email или паспорта."
@@ -109,7 +107,6 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        # Сначала проверяем весь файл, затем открываем транзакцию.
         clients = read_clients(args.file)
         from .db import SessionLocal
 
